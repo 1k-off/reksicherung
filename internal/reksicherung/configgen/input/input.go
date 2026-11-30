@@ -135,6 +135,9 @@ type Database struct {
 	PasswordRef            string `yaml:"password_ref"`
 	TrustServerCertificate *bool  `yaml:"trust_server_certificate,omitempty"`
 	IgnoreSchemaCheck      bool   `yaml:"ignore_schema_check,omitempty"`
+	Format                 string `yaml:"format,omitempty"`
+	Compress               bool   `yaml:"compress,omitempty"`
+	DumpDir                string `yaml:"dump_dir,omitempty"`
 }
 
 type Archive struct {
@@ -482,8 +485,33 @@ func validateDatabases(databases []Database) error {
 				return err
 			}
 		}
+		format := strings.ToLower(strings.TrimSpace(db.Format))
+		switch format {
+		case "", "bacpac", "bak":
+		default:
+			return fmt.Errorf("databases[%d].format must be bacpac or bak", i)
+		}
+		if format == "" {
+			format = "bacpac"
+		}
+		if db.Compress && format != "bak" {
+			return fmt.Errorf("databases[%d].compress requires format bak", i)
+		}
+		if dir := strings.TrimSpace(db.DumpDir); dir != "" {
+			if !looksAbsoluteDumpDir(dir) {
+				return fmt.Errorf("databases[%d].dump_dir must be an absolute path", i)
+			}
+		}
 	}
 	return nil
+}
+
+func looksAbsoluteDumpDir(value string) bool {
+	normalized := strings.ReplaceAll(strings.TrimSpace(value), `\`, `/`)
+	if isWindowsDrivePath(normalized) {
+		return true
+	}
+	return strings.HasPrefix(normalized, "/")
 }
 
 func validateReference(value, field string, required bool) error {

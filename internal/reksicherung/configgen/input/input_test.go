@@ -92,6 +92,74 @@ databases:
 	}
 }
 
+func TestValidateDatabaseFormatAndCompress(t *testing.T) {
+	base := func() Database {
+		return Database{
+			Name: "main", Type: "mssql", Host: "db", Database: "App",
+			UsernameRef: "openbao://secret/reksicherung/db#user",
+			PasswordRef: "openbao://secret/reksicherung/db#pass",
+		}
+	}
+	t.Run("compress requires bak", func(t *testing.T) {
+		db := base()
+		db.Format = "bacpac"
+		db.Compress = true
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("empty format compress rejected", func(t *testing.T) {
+		db := base()
+		db.Compress = true
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("bak compress ok", func(t *testing.T) {
+		db := base()
+		db.Format = "bak"
+		db.Compress = true
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("invalid format", func(t *testing.T) {
+		db := base()
+		db.Format = "directory"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("dump_dir must be absolute", func(t *testing.T) {
+		db := base()
+		db.DumpDir = "relative/temp"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("dump_dir windows absolute ok", func(t *testing.T) {
+		db := base()
+		db.DumpDir = `C:\restic\temp\demo`
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("dump_dir posix absolute ok", func(t *testing.T) {
+		db := base()
+		db.DumpDir = "/var/restic/temp/demo"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+}
+
 func TestValidateAcceptsWindowsArchivePathsAndHooks(t *testing.T) {
 	in := simpleInput()
 	in.Archive = &Archive{Includes: []string{`C:\backups\app.bacpac`, `C:/backups/other.bak`}}
@@ -221,4 +289,10 @@ func simpleInput() Input {
 		},
 		Archive: &Archive{Includes: []string{"/var/lib/app"}},
 	}
+}
+
+func minimalInputWithDB(db Database) Input {
+	in := simpleInput()
+	in.Databases = []Database{db}
+	return in
 }

@@ -102,7 +102,10 @@
         "username_ref": { "type": "string", "minLength": 1 },
         "password_ref": { "type": "string", "minLength": 1 },
         "trust_server_certificate": { "type": "boolean" },
-        "ignore_schema_check": { "type": "boolean" }
+        "ignore_schema_check": { "type": "boolean" },
+        "format": { "type": "string", "enum": ["bacpac", "bak"] },
+        "compress": { "type": "boolean" },
+        "dump_dir": { "type": "string", "minLength": 1 }
       }
     },
     "archive": {
@@ -126,7 +129,7 @@
     "hooks": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Optional host-side pre/post commands. Mapped to resticprofile backup.run-before/run-after and GoBackup before_script/after_script. Dump production is operator-owned.",
+      "description": "Optional host-side pre/post commands. Mapped to resticprofile backup.run-before/run-after and GoBackup before_script/after_script. resticprofile can synthesize dump commands from databases[]; operator hooks run after those synthesized steps.",
       "properties": {
         "run_before": { "$ref": "#/$defs/hookCommands" },
         "run_after": { "$ref": "#/$defs/hookCommands" }
@@ -139,7 +142,7 @@
         {
           "type": "array",
           "minItems": 1,
-          "maxItems": 32,
+          "maxItems": 128,
           "items": { "type": "string", "minLength": 1, "maxLength": 4096 }
         }
       ]
