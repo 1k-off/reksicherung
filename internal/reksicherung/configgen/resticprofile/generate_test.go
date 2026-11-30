@@ -113,17 +113,26 @@ func TestGenerateEnhancedProfiles(t *testing.T) {
 
 func TestValidateForProviderRejectsUnsupported(t *testing.T) {
 	cases := map[string]func(*input.Input){
-		"databases": func(in *input.Input) {
+		"postgres dump": func(in *input.Input) {
+			in.Archive = &input.Archive{Includes: []string{`C:\data`}}
+			in.Databases = []input.Database{{
+				Name: "pg", Type: "postgresql", Host: "db", Database: "app",
+				UsernameRef: "openbao://secret/reksicherung/db#u",
+				PasswordRef: "openbao://secret/reksicherung/db#p",
+			}}
+		},
+		"posix dump_dir": func(in *input.Input) {
 			in.Databases = []input.Database{{
 				Name: "main", Type: "mssql", Host: "db", Database: "app",
-				UsernameRef: "openbao://secret/reksicherung/db#user",
-				PasswordRef: "openbao://secret/reksicherung/db#pass",
+				UsernameRef: "openbao://secret/reksicherung/db#u",
+				PasswordRef: "openbao://secret/reksicherung/db#p",
+				DumpDir:     "/var/dumps",
 			}}
 		},
 		"web":            func(in *input.Input) { in.Web.Port = 2703 },
 		"sftp":           func(in *input.Input) { in.Storage = input.Storage{Type: "sftp", Host: "backup.example.test", UsernameRef: "openbao://secret/reksicherung/sftp#user"} },
 		"compress_type":  func(in *input.Input) { in.Archive.CompressType = "tgz" },
-		"missing archive": func(in *input.Input) { in.Archive = nil },
+		"missing archive": func(in *input.Input) { in.Archive = nil; in.Databases = nil },
 		"missing password": func(in *input.Input) {
 			in.Encryption = input.Encryption{}
 		},

@@ -16,9 +16,18 @@ Optional `hooks.run_before` / `hooks.run_after` (string or list) map to
 provider pre/post commands. resticprofile on Windows emits pure PowerShell
 `<project>-backup.ps1` / `<project>-cleanup.ps1` sidecars
 (`powershell -File C:\restic\config\…` in the profile). Embed
-`openbao://…#key` in hook strings for secret substitution. Dump production
-remains operator-owned — use hooks plus `archive.includes` for resticprofile
-sqlbak flows; GoBackup still accepts native `databases[]`.
+`openbao://…#key` in hook strings for secret substitution.
+
+`databases[]` is shared. Fields: `format` (`bacpac` default | `bak`),
+optional `compress` (bak only), optional `dump_dir` (absolute path).
+`username_ref` / `password_ref` are required for bacpac (and always for
+GoBackup); omit them for mssql `format: bak` (Windows auth). `username_ref`
+may be a secret reference or a literal SQL login (resticprofile bacpac
+SourceUser / legacy hook parity); `password_ref` must stay a secret ref when
+set. resticprofile synthesizes MSSQL dump/cleanup hooks (Windows staging;
+default `C:\restic\temp\<project>`); postgres/mysql dump is not implemented.
+GoBackup maps MSSQL bacpac only and rejects `bak`, `compress`, and `dump_dir`.
+Operator-owned resticprofile dumps via hooks remain valid.
 
 `archive.includes` / `excludes` accept POSIX absolute paths (`/…`) or Windows
 drive-letter paths (`C:\…` / `C:/…`).

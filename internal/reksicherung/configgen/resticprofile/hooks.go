@@ -117,6 +117,9 @@ func renderPowerShellScript(commands []string) string {
 }
 
 func usesWindowsHost(in input.Input) bool {
+	if len(in.Databases) > 0 {
+		return true
+	}
 	if in.Archive == nil {
 		return false
 	}

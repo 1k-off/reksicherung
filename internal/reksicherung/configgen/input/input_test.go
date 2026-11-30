@@ -92,6 +92,155 @@ databases:
 	}
 }
 
+func TestValidateAcceptsMSSQLNamedInstanceHosts(t *testing.T) {
+	for _, host := range []string{`WIN\SQL2022`, `.\SQLEXPRESS`} {
+		t.Run(host, func(t *testing.T) {
+			in := minimalInputWithDB(Database{
+				Name: "main", Type: "mssql", Host: host, Database: "App",
+				UsernameRef: dbUserRef,
+				PasswordRef: dbPasswordRef,
+			})
+			if err := in.Validate(); err != nil {
+				t.Fatalf("Validate() = %v", err)
+			}
+		})
+	}
+}
+
+func TestValidateRejectsBackslashHostsForNonMSSQL(t *testing.T) {
+	for _, dbType := range []string{"postgresql", "mysql"} {
+		t.Run(dbType, func(t *testing.T) {
+			in := minimalInputWithDB(Database{
+				Name: "main", Type: dbType, Host: `WIN\SQL2022`, Database: "App",
+				UsernameRef: dbUserRef,
+				PasswordRef: dbPasswordRef,
+			})
+			if err := in.Validate(); err == nil {
+				t.Fatal("Validate() unexpectedly accepted a backslash host")
+			}
+		})
+	}
+}
+
+func TestValidateRejectsUnsafeMSSQLNamedInstanceHosts(t *testing.T) {
+	for _, host := range []string{`\SQL2022`, `WIN\`, `WIN\\SQL2022`, `WIN\SQL\EXTRA`, `WIN\..\SQL`} {
+		t.Run(host, func(t *testing.T) {
+			in := minimalInputWithDB(Database{
+				Name: "main", Type: "mssql", Host: host, Database: "App",
+				UsernameRef: dbUserRef,
+				PasswordRef: dbPasswordRef,
+			})
+			if err := in.Validate(); err == nil {
+				t.Fatal("Validate() unexpectedly succeeded")
+			}
+		})
+	}
+}
+
+func TestValidateDatabaseFormatAndCompress(t *testing.T) {
+	base := func() Database {
+		return Database{
+			Name: "main", Type: "mssql", Host: "db", Database: "App",
+			UsernameRef: "openbao://secret/reksicherung/db#user",
+			PasswordRef: "openbao://secret/reksicherung/db#pass",
+		}
+	}
+	t.Run("compress requires bak", func(t *testing.T) {
+		db := base()
+		db.Format = "bacpac"
+		db.Compress = true
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("empty format compress rejected", func(t *testing.T) {
+		db := base()
+		db.Compress = true
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("bak compress ok", func(t *testing.T) {
+		db := base()
+		db.Format = "bak"
+		db.Compress = true
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("invalid format", func(t *testing.T) {
+		db := base()
+		db.Format = "directory"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("dump_dir must be absolute", func(t *testing.T) {
+		db := base()
+		db.DumpDir = "relative/temp"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("dump_dir windows absolute ok", func(t *testing.T) {
+		db := base()
+		db.DumpDir = `C:\restic\temp\demo`
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("dump_dir posix absolute ok", func(t *testing.T) {
+		db := base()
+		db.DumpDir = "/var/restic/temp/demo"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("literal SQL username ok", func(t *testing.T) {
+		db := base()
+		db.UsernameRef = "app.example.test"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("invalid scheme username rejected", func(t *testing.T) {
+		db := base()
+		db.UsernameRef = "openbao://not-a-valid-ref"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("bak omits credentials ok", func(t *testing.T) {
+		db := base()
+		db.Format = "bak"
+		db.UsernameRef = ""
+		db.PasswordRef = ""
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("bacpac requires credentials", func(t *testing.T) {
+		db := base()
+		db.Format = "bacpac"
+		db.UsernameRef = ""
+		db.PasswordRef = ""
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+}
+
 func TestValidateAcceptsWindowsArchivePathsAndHooks(t *testing.T) {
 	in := simpleInput()
 	in.Archive = &Archive{Includes: []string{`C:\backups\app.bacpac`, `C:/backups/other.bak`}}
@@ -221,4 +370,10 @@ func simpleInput() Input {
 		},
 		Archive: &Archive{Includes: []string{"/var/lib/app"}},
 	}
+}
+
+func minimalInputWithDB(db Database) Input {
+	in := simpleInput()
+	in.Databases = []Database{db}
+	return in
 }

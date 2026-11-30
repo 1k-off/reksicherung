@@ -6,22 +6,29 @@ import (
 	"strings"
 
 	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/input"
+	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/resticprofile/dbdump"
 )
 
 // ValidateForProvider checks the shared input against the resticprofile v1
 // supported subset. Call after input.Validate.
 func ValidateForProvider(in input.Input) error {
-	if len(in.Databases) > 0 {
-		return errors.New("resticprofile: databases are not supported")
-	}
 	if in.Web.Host != "" || in.Web.Port != 0 {
 		return errors.New("resticprofile: web is not supported")
 	}
-	if in.Archive == nil {
-		return errors.New("resticprofile: archive is required")
+	if in.Archive == nil && len(in.Databases) == 0 {
+		return errors.New("resticprofile: archive or databases is required")
 	}
-	if in.Archive.CompressType != "" {
+	if in.Archive != nil && in.Archive.CompressType != "" {
 		return errors.New("resticprofile: archive.compress_type is not supported")
+	}
+	for i, db := range in.Databases {
+		dir := dbdump.StagingDir(in.Project.Name, db.DumpDir)
+		if !looksLikeWindowsPath(dir) {
+			return fmt.Errorf("resticprofile: databases[%d] require Windows dump_dir (got %q)", i, dir)
+		}
+		if _, err := dbdump.Render(db, dir); err != nil {
+			return err
+		}
 	}
 	if in.Encryption.PasswordRef == "" {
 		return errors.New("resticprofile: encryption.password_ref is required")

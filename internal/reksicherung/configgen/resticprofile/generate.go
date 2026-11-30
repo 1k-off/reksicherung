@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/input"
+	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/resticprofile/dbdump"
 	"gopkg.in/yaml.v3"
 )
 
@@ -32,14 +33,18 @@ func Generate(in input.Input) (Result, error) {
 	if err := ValidateForProvider(in); err != nil {
 		return Result{}, err
 	}
+	working, err := mergeDatabaseDumps(in)
+	if err != nil {
+		return Result{}, err
+	}
 	bindings := input.NewBinder()
-	sidecars, beforeInv, afterInv := wrapHooks(in, bindings)
+	sidecars, beforeInv, afterInv := wrapHooks(working, bindings)
 	for _, sc := range sidecars {
 		if err := validSidecarName(sc.Name); err != nil {
 			return Result{}, err
 		}
 	}
-	doc, err := buildDocument(in, bindings, beforeInv, afterInv)
+	doc, err := buildDocument(working, bindings, beforeInv, afterInv)
 	if err != nil {
 		return Result{}, err
 	}
@@ -48,6 +53,56 @@ func Generate(in input.Input) (Result, error) {
 		return Result{}, fmt.Errorf("marshal resticprofile config: %w", err)
 	}
 	return Result{YAML: output, Bindings: bindings.Bindings(), Sidecars: sidecars}, nil
+}
+
+// maxMergedHookCommands mirrors the shared input hook command cap and is
+// re-checked after synthesized database hooks are merged with operator hooks.
+const maxMergedHookCommands = 128
+
+// mergeDatabaseDumps returns a working copy of in with synthesized database
+// dump/cleanup hooks merged ahead of operator hooks and dump artifacts
+// prepended to archive.includes. It never mutates in.
+func mergeDatabaseDumps(in input.Input) (input.Input, error) {
+	working := in
+	if len(in.Databases) == 0 {
+		return working, nil
+	}
+	var autoBefore, autoAfter, artifacts []string
+	seen := map[string]string{}
+	for i, db := range in.Databases {
+		plan, err := dbdump.Render(db, dbdump.StagingDir(in.Project.Name, db.DumpDir))
+		if err != nil {
+			return input.Input{}, err
+		}
+		key := strings.ToLower(plan.Artifact)
+		if prev, ok := seen[key]; ok {
+			return input.Input{}, fmt.Errorf("resticprofile: databases[%d] duplicate artifact path %q (same as %s)", i, plan.Artifact, prev)
+		}
+		seen[key] = fmt.Sprintf("databases[%d]", i)
+		autoBefore = append(autoBefore, plan.Before...)
+		autoAfter = append(autoAfter, plan.After...)
+		artifacts = append(artifacts, plan.Artifact)
+	}
+	working.Hooks.RunBefore = append(autoBefore, in.Hooks.RunBefore...)
+	working.Hooks.RunAfter = append(autoAfter, in.Hooks.RunAfter...)
+	if len(working.Hooks.RunBefore) > maxMergedHookCommands {
+		return input.Input{}, fmt.Errorf("resticprofile: merged hooks.run_before cannot contain more than %d commands", maxMergedHookCommands)
+	}
+	if len(working.Hooks.RunAfter) > maxMergedHookCommands {
+		return input.Input{}, fmt.Errorf("resticprofile: merged hooks.run_after cannot contain more than %d commands", maxMergedHookCommands)
+	}
+	arch := &input.Archive{}
+	if in.Archive != nil {
+		*arch = *in.Archive
+		arch.Excludes = append([]string(nil), in.Archive.Excludes...)
+	}
+	var operatorIncludes []string
+	if in.Archive != nil {
+		operatorIncludes = in.Archive.Includes
+	}
+	arch.Includes = append(append([]string(nil), artifacts...), operatorIncludes...)
+	working.Archive = arch
+	return working, nil
 }
 
 func buildDocument(in input.Input, bindings *input.Binder, beforeInv, afterInv []string) (map[string]any, error) {
