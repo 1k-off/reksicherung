@@ -31,8 +31,32 @@ func TestValidateForProviderRejectsResticprofileOnlyDatabaseFields(t *testing.T)
 }
 
 func TestValidateForProviderAcceptsBacpacFormat(t *testing.T) {
-	db := input.Database{Name: "main", Type: "mssql", Format: "bacpac"}
+	db := input.Database{
+		Name: "main", Type: "mssql", Format: "bacpac",
+		UsernameRef: "openbao://secret/reksicherung/db#user",
+		PasswordRef: "openbao://secret/reksicherung/db#pass",
+	}
 	if err := ValidateForProvider(input.Input{Databases: []input.Database{db}}); err != nil {
 		t.Fatalf("ValidateForProvider() = %v", err)
+	}
+}
+
+func TestValidateForProviderRejectsLiteralUsername(t *testing.T) {
+	db := input.Database{
+		Name: "main", Type: "mssql", Format: "bacpac",
+		UsernameRef: "plaintext-login",
+		PasswordRef: "openbao://secret/reksicherung/db#pass",
+	}
+	err := ValidateForProvider(input.Input{Databases: []input.Database{db}})
+	if err == nil || !strings.Contains(err.Error(), "username_ref must be a secret reference") {
+		t.Fatalf("ValidateForProvider() err = %v", err)
+	}
+}
+
+func TestValidateForProviderRejectsMissingCredentials(t *testing.T) {
+	db := input.Database{Name: "main", Type: "mssql", Format: "bacpac"}
+	err := ValidateForProvider(input.Input{Databases: []input.Database{db}})
+	if err == nil || !strings.Contains(err.Error(), "username_ref is required") {
+		t.Fatalf("ValidateForProvider() err = %v", err)
 	}
 }

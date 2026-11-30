@@ -78,6 +78,7 @@ func TestStagingDirDefault(t *testing.T) {
 func TestRenderMSSQLBak(t *testing.T) {
 	db := input.Database{
 		Name: "main", Type: "mssql", Host: `WIN\SQL2022`, Database: "AppA",
+		// Optional for bak (Windows auth); if set they must not appear in commands.
 		UsernameRef: "openbao://secret/reksicherung/db#user",
 		PasswordRef: "openbao://secret/reksicherung/db#pass",
 		Format:      "bak",

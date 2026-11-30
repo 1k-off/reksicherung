@@ -12,12 +12,15 @@ import (
 func boolPtr(v bool) *bool { return &v }
 
 func mssqlDB(name, database, format string, compress bool) input.Database {
-	return input.Database{
+	db := input.Database{
 		Name: name, Type: "mssql", Host: "win-sql", Database: database,
-		UsernameRef: "openbao://secret/reksicherung/db/" + name + "#user",
-		PasswordRef: "openbao://secret/reksicherung/db/" + name + "#pass",
-		Format:      format, Compress: compress,
+		Format: format, Compress: compress,
 	}
+	if !strings.EqualFold(format, "bak") {
+		db.UsernameRef = "openbao://secret/reksicherung/db/" + name + "#user"
+		db.PasswordRef = "openbao://secret/reksicherung/db/" + name + "#pass"
+	}
+	return db
 }
 
 func sidecarContent(t *testing.T, r Result, name string) string {

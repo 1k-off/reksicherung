@@ -203,6 +203,42 @@ func TestValidateDatabaseFormatAndCompress(t *testing.T) {
 			t.Fatalf("Validate() = %v", err)
 		}
 	})
+	t.Run("literal SQL username ok", func(t *testing.T) {
+		db := base()
+		db.UsernameRef = "app.example.test"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("invalid scheme username rejected", func(t *testing.T) {
+		db := base()
+		db.UsernameRef = "openbao://not-a-valid-ref"
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("bak omits credentials ok", func(t *testing.T) {
+		db := base()
+		db.Format = "bak"
+		db.UsernameRef = ""
+		db.PasswordRef = ""
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+	t.Run("bacpac requires credentials", func(t *testing.T) {
+		db := base()
+		db.Format = "bacpac"
+		db.UsernameRef = ""
+		db.PasswordRef = ""
+		in := minimalInputWithDB(db)
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
 }
 
 func TestValidateAcceptsWindowsArchivePathsAndHooks(t *testing.T) {

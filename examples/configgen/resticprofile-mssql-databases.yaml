@@ -6,8 +6,9 @@
 # format: bacpac → sqlpackage Export
 # dump_dir optional (default C:\restic\temp\<project>); Windows hosts only.
 # postgres/mysql dump synthesis is not implemented.
-# For bak, username_ref/password_ref are required by schema but not passed to
-# Backup-SqlDatabase (Windows auth / SQL module context).
+# bak: omit username_ref/password_ref (Windows auth; not passed to Backup-SqlDatabase).
+# bacpac: username_ref = secret ref or literal SQL login; password_ref = secret ref.
+# GoBackup still requires both as secret refs.
 project:
   name: demo-win-sql
   service: app
@@ -29,16 +30,13 @@ databases:
     type: mssql
     host: 'WIN-HOST\SQL2022'
     database: AppA
-    username_ref: openbao://secret/reksicherung/backup-db/demo#username
-    password_ref: openbao://secret/reksicherung/backup-db/demo#password
-    trust_server_certificate: true
     format: bak
     compress: true
   - name: other
     type: mssql
     host: '.\SQLEXPRESS'
     database: OtherDb
-    username_ref: openbao://secret/reksicherung/backup-db/demo-other#username
+    username_ref: OtherDb
     password_ref: openbao://secret/reksicherung/backup-db/demo-other#password
     trust_server_certificate: true
     format: bacpac

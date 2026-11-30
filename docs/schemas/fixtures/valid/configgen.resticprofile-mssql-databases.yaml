@@ -19,16 +19,13 @@ databases:
     type: mssql
     host: 'WIN-HOST\SQL2022'
     database: AppA
-    username_ref: openbao://secret/reksicherung/backup-db/demo#username
-    password_ref: openbao://secret/reksicherung/backup-db/demo#password
-    trust_server_certificate: true
     format: bak
     compress: true
   - name: other
     type: mssql
     host: '.\SQLEXPRESS'
     database: OtherDb
-    username_ref: openbao://secret/reksicherung/backup-db/demo-other#username
+    username_ref: OtherDb
     password_ref: openbao://secret/reksicherung/backup-db/demo-other#password
     trust_server_certificate: true
     format: bacpac

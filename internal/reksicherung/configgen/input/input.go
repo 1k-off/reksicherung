@@ -131,8 +131,8 @@ type Database struct {
 	Host                   string `yaml:"host"`
 	Port                   int    `yaml:"port,omitempty"`
 	Database               string `yaml:"database"`
-	UsernameRef            string `yaml:"username_ref"`
-	PasswordRef            string `yaml:"password_ref"`
+	UsernameRef            string `yaml:"username_ref,omitempty"`
+	PasswordRef            string `yaml:"password_ref,omitempty"`
 	TrustServerCertificate *bool  `yaml:"trust_server_certificate,omitempty"`
 	IgnoreSchemaCheck      bool   `yaml:"ignore_schema_check,omitempty"`
 	Format                 string `yaml:"format,omitempty"`
@@ -478,17 +478,6 @@ func validateDatabases(databases []Database) error {
 		if db.Port < 0 || db.Port > 65535 {
 			return fmt.Errorf("databases[%d].port must be between 1 and 65535 when set", i)
 		}
-		for _, ref := range []struct {
-			value string
-			field string
-		}{
-			{db.UsernameRef, fmt.Sprintf("databases[%d].username_ref", i)},
-			{db.PasswordRef, fmt.Sprintf("databases[%d].password_ref", i)},
-		} {
-			if err := validateReference(ref.value, ref.field, true); err != nil {
-				return err
-			}
-		}
 		format := strings.ToLower(strings.TrimSpace(db.Format))
 		switch format {
 		case "", "bacpac", "bak":
@@ -497,6 +486,14 @@ func validateDatabases(databases []Database) error {
 		}
 		if format == "" {
 			format = "bacpac"
+		}
+		// bak (Windows auth): credentials optional. bacpac / other: required.
+		credsRequired := format != "bak"
+		if err := validateDatabaseUsername(db.UsernameRef, fmt.Sprintf("databases[%d].username_ref", i), credsRequired); err != nil {
+			return err
+		}
+		if err := validateReference(db.PasswordRef, fmt.Sprintf("databases[%d].password_ref", i), credsRequired); err != nil {
+			return err
 		}
 		if db.Compress && format != "bak" {
 			return fmt.Errorf("databases[%d].compress requires format bak", i)
@@ -527,6 +524,31 @@ func validateReference(value, field string, required bool) error {
 	}
 	if _, err := secrets.ParseReference(value); err != nil {
 		return fmt.Errorf("%s must be a valid secret reference", field)
+	}
+	return nil
+}
+
+// validateDatabaseUsername accepts a secret reference or a literal SQL login
+// (legacy restic hook parity: SourceUser was often plaintext; only the password
+// is a secret). Empty is allowed when required is false (mssql format bak).
+// GoBackup still requires a secret ref via ValidateForProvider.
+func validateDatabaseUsername(value, field string, required bool) error {
+	if strings.TrimSpace(value) == "" {
+		if required {
+			return fmt.Errorf("%s is required", field)
+		}
+		return nil
+	}
+	if _, err := secrets.ParseReference(value); err == nil {
+		return nil
+	}
+	if !safeText(value) || len(value) > 128 {
+		return fmt.Errorf("%s must be a secret reference or a literal SQL login", field)
+	}
+	// Reject values that look like failed/partial secret refs (scheme present but invalid).
+	lower := strings.ToLower(strings.TrimSpace(value))
+	if strings.Contains(lower, "://") {
+		return fmt.Errorf("%s must be a valid secret reference or a literal SQL login", field)
 	}
 	return nil
 }

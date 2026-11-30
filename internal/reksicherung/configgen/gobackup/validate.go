@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/input"
+	"github.com/1k-off/reksicherung/internal/reksicherung/secrets"
 )
 
 // ValidateForProvider enforces GoBackup-specific storage mapping rules.
@@ -19,6 +20,18 @@ func ValidateForProvider(in input.Input) error {
 		}
 		if strings.TrimSpace(db.DumpDir) != "" {
 			return fmt.Errorf("gobackup: databases[%d].dump_dir is not supported", i)
+		}
+		if strings.TrimSpace(db.UsernameRef) == "" {
+			return fmt.Errorf("gobackup: databases[%d].username_ref is required", i)
+		}
+		if _, err := secrets.ParseReference(db.UsernameRef); err != nil {
+			return fmt.Errorf("gobackup: databases[%d].username_ref must be a secret reference", i)
+		}
+		if strings.TrimSpace(db.PasswordRef) == "" {
+			return fmt.Errorf("gobackup: databases[%d].password_ref is required", i)
+		}
+		if _, err := secrets.ParseReference(db.PasswordRef); err != nil {
+			return fmt.Errorf("gobackup: databases[%d].password_ref must be a secret reference", i)
 		}
 	}
 	if strings.EqualFold(in.Storage.Type, "azure") {

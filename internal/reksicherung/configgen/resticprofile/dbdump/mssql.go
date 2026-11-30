@@ -19,7 +19,7 @@ func renderMSSQL(db input.Database, stagingDir string) (Plan, error) {
 	}
 	switch format {
 	case "bacpac":
-		return renderBacpac(db, stagingDir), nil
+		return renderBacpac(db, stagingDir)
 	case "bak":
 		return renderBak(db, stagingDir), nil
 	default:
@@ -27,7 +27,10 @@ func renderMSSQL(db input.Database, stagingDir string) (Plan, error) {
 	}
 }
 
-func renderBacpac(db input.Database, stagingDir string) Plan {
+func renderBacpac(db input.Database, stagingDir string) (Plan, error) {
+	if strings.TrimSpace(db.UsernameRef) == "" || strings.TrimSpace(db.PasswordRef) == "" {
+		return Plan{}, fmt.Errorf("resticprofile: mssql bacpac requires username_ref and password_ref")
+	}
 	artifact := winJoin(stagingDir, db.Database+".bacpac")
 	verify := "true"
 	if db.IgnoreSchemaCheck {
@@ -56,7 +59,7 @@ func renderBacpac(db input.Database, stagingDir string) Plan {
 		Before:   []string{b.String()},
 		After:    []string{removeArtifact(artifact)},
 		Artifact: artifact,
-	}
+	}, nil
 }
 
 func renderBak(db input.Database, stagingDir string) Plan {
