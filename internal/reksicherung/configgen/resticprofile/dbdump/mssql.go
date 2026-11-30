@@ -76,7 +76,8 @@ func renderBak(db input.Database, stagingDir string) Plan {
 	zip := bak + ".zip"
 	removeExisting := fmt.Sprintf("if (Test-Path -LiteralPath %s) { Remove-Item -LiteralPath %s }", psQuote(zip), psQuote(zip))
 	zipCmd := fmt.Sprintf("& %s a -tzip %s %s", psQuote(sevenZipPath), psQuote(zip), psQuote(bak))
-	exitCheck := fmt.Sprintf(`if ($LASTEXITCODE -ne 0) { throw "7-Zip failed for %s with exit code $LASTEXITCODE" }`, db.Database)
+	exitCheck := fmt.Sprintf("if ($LASTEXITCODE -ne 0) { throw %s+$LASTEXITCODE }",
+		psQuote("7-Zip failed for "+db.Database+" with exit code "))
 	emptyZip := fmt.Sprintf("if ((Get-Item -LiteralPath %s -ErrorAction Stop).Length -le 22) { throw %s }",
 		psQuote(zip), psQuote("ZIP archive is empty: "+zip))
 	removeBak := "Remove-Item -LiteralPath " + psQuote(bak)

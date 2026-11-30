@@ -209,6 +209,36 @@ func TestStagingDirOverride(t *testing.T) {
 	}
 }
 
+func TestRenderMSSQLBakCompressThrowQuotesDatabaseName(t *testing.T) {
+	db := input.Database{
+		Name: "main", Type: "mssql", Host: `WIN\SQL2022`, Database: `App"A$x`,
+		UsernameRef: "openbao://secret/reksicherung/db#user",
+		PasswordRef: "openbao://secret/reksicherung/db#pass",
+		Format:      "bak", Compress: true,
+	}
+	plan, err := Render(db, `C:\restic\temp\demo`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var throwLine string
+	for _, cmd := range plan.Before {
+		if strings.Contains(cmd, "throw") && strings.Contains(cmd, "7-Zip failed") {
+			throwLine = cmd
+			break
+		}
+	}
+	if throwLine == "" {
+		t.Fatalf("missing 7-Zip throw line in %#v", plan.Before)
+	}
+	if strings.Contains(throwLine, `"7-Zip failed`) {
+		t.Fatalf("throw embeds database name in a double-quoted string: %s", throwLine)
+	}
+	want := "throw " + psQuote("7-Zip failed for "+db.Database+" with exit code ") + "+$LASTEXITCODE"
+	if !strings.Contains(throwLine, want) {
+		t.Fatalf("throw not safely quoted:\ngot  %s\nwant substring %s", throwLine, want)
+	}
+}
+
 func TestRenderMSSQLEscapesPowerShellQuotes(t *testing.T) {
 	db := input.Database{
 		Name: "main", Type: "mssql", Host: `WIN'SQL`, Database: "App'A",
