@@ -92,6 +92,51 @@ databases:
 	}
 }
 
+func TestValidateAcceptsMSSQLNamedInstanceHosts(t *testing.T) {
+	for _, host := range []string{`WIN\SQL2022`, `.\SQLEXPRESS`} {
+		t.Run(host, func(t *testing.T) {
+			in := minimalInputWithDB(Database{
+				Name: "main", Type: "mssql", Host: host, Database: "App",
+				UsernameRef: dbUserRef,
+				PasswordRef: dbPasswordRef,
+			})
+			if err := in.Validate(); err != nil {
+				t.Fatalf("Validate() = %v", err)
+			}
+		})
+	}
+}
+
+func TestValidateRejectsBackslashHostsForNonMSSQL(t *testing.T) {
+	for _, dbType := range []string{"postgresql", "mysql"} {
+		t.Run(dbType, func(t *testing.T) {
+			in := minimalInputWithDB(Database{
+				Name: "main", Type: dbType, Host: `WIN\SQL2022`, Database: "App",
+				UsernameRef: dbUserRef,
+				PasswordRef: dbPasswordRef,
+			})
+			if err := in.Validate(); err == nil {
+				t.Fatal("Validate() unexpectedly accepted a backslash host")
+			}
+		})
+	}
+}
+
+func TestValidateRejectsUnsafeMSSQLNamedInstanceHosts(t *testing.T) {
+	for _, host := range []string{`\SQL2022`, `WIN\`, `WIN\\SQL2022`, `WIN\SQL\EXTRA`, `WIN\..\SQL`} {
+		t.Run(host, func(t *testing.T) {
+			in := minimalInputWithDB(Database{
+				Name: "main", Type: "mssql", Host: host, Database: "App",
+				UsernameRef: dbUserRef,
+				PasswordRef: dbPasswordRef,
+			})
+			if err := in.Validate(); err == nil {
+				t.Fatal("Validate() unexpectedly succeeded")
+			}
+		})
+	}
+}
+
 func TestValidateDatabaseFormatAndCompress(t *testing.T) {
 	base := func() Database {
 		return Database{

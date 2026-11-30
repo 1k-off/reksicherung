@@ -461,12 +461,16 @@ func validateDatabases(databases []Database) error {
 		}
 		outputNames[generatedName] = struct{}{}
 		switch strings.ToLower(db.Type) {
-		case "mssql", "postgresql", "mysql":
+		case "mssql":
+			if !validMSSQLHost(db.Host) {
+				return fmt.Errorf("databases[%d].host is required", i)
+			}
+		case "postgresql", "mysql":
+			if !validNetworkHost(db.Host) {
+				return fmt.Errorf("databases[%d].host is required", i)
+			}
 		default:
 			return fmt.Errorf("databases[%d].type must be mssql, postgresql, or mysql", i)
-		}
-		if !validNetworkHost(db.Host) {
-			return fmt.Errorf("databases[%d].host is required", i)
 		}
 		if strings.TrimSpace(db.Database) == "" || !safeText(db.Database) {
 			return fmt.Errorf("databases[%d].database is required", i)
@@ -606,6 +610,30 @@ func validNetworkHost(value string) bool {
 	}
 	for _, r := range value {
 		if isASCIIAlphaNumeric(r) || strings.ContainsRune(".-_:%[]", r) {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+// validMSSQLHost accepts a network host, or a single named-instance form
+// (HOST\INSTANCE or .\INSTANCE). Backslash is otherwise rejected.
+func validMSSQLHost(value string) bool {
+	if !strings.Contains(value, `\`) {
+		return validNetworkHost(value)
+	}
+	if value == "" || len(value) > 253 || strings.Contains(value, "..") {
+		return false
+	}
+	if strings.HasPrefix(value, `\`) || strings.HasSuffix(value, `\`) {
+		return false
+	}
+	if strings.Count(value, `\`) != 1 {
+		return false
+	}
+	for _, r := range value {
+		if isASCIIAlphaNumeric(r) || strings.ContainsRune(`.-_:%[]\`, r) {
 			continue
 		}
 		return false
