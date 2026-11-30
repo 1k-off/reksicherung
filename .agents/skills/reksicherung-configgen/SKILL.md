@@ -17,7 +17,7 @@ install agents on servers, resolve OpenBao secrets, or start containers.
 ## Inputs
 
 - `I-CONFIGGEN` — `docs/schemas/configgen-input.schema.json`
-- **Operator examples:** [`examples/configgen/`](../../../examples/configgen/) (MSSQL S3/Azure, SFTP, enhanced, resticprofile + Azure SAS)
+- **Operator examples:** [`examples/configgen/`](../../../examples/configgen/) (MSSQL S3/Azure, SFTP, enhanced, resticprofile MSSQL `databases[]` + Azure SAS)
 - Schema fixtures: `docs/schemas/fixtures/valid/configgen.*.yaml`
 - Package docs: `internal/reksicherung/configgen/{input,gobackup,resticprofile}/README.md`
 
@@ -61,11 +61,14 @@ reksicherung configgen \
    (token or AppRole → `kv get`). Use unsafe only for local/operator break-glass.
    Prefer `reksicherung openbao approle ensure -source-id <id>` then copy creds.
 5. Ensure OpenBao already holds every referenced key (unsafe render fails closed).
-6. Optional `hooks.run_before` / `run_after` for host dump/cleanup (Windows
+6. Optional `hooks.run_before` / `run_after` for extra host steps (Windows
    drive-letter paths OK in `archive.includes`). resticprofile Windows:
    `<project>-backup.ps1` / `<project>-cleanup.ps1` (+ `.unsafe.ps1`). Embed
    `openbao://…#key` in hook strings for secrets. Deploy YAML + sidecars.
-   resticprofile still rejects `databases[]` — dump is operator-owned via hooks.
+   resticprofile accepts `databases[]` for `type: mssql` (`format: bacpac|bak`,
+   optional `compress` for bak, optional `dump_dir`). Auto dump hooks run
+   before operator hooks. postgres/mysql dump is not implemented. GoBackup:
+   bacpac only (rejects bak/compress/dump_dir).
 7. Continue with `reksicherung-add-source` so restore-check can discover the
    same storage via `source_id`.
 

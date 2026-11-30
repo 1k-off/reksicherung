@@ -1,6 +1,8 @@
 package resticprofile
 
 import (
+	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -150,5 +152,46 @@ func TestGenerateRejectsPostgresDatabase(t *testing.T) {
 	}}
 	if _, err := Generate(in); err == nil {
 		t.Fatal("Generate() accepted postgres")
+	}
+}
+
+func TestGenerateMSSQLDatabasesExample(t *testing.T) {
+	paths := []string{
+		"../../../../examples/configgen/resticprofile-mssql-databases.yaml",
+		"../../../../docs/schemas/fixtures/valid/configgen.resticprofile-mssql-databases.yaml",
+	}
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("ReadFile() error = %v", err)
+			}
+			in, err := input.Decode(bytes.NewReader(data))
+			if err != nil {
+				t.Fatalf("Decode() error = %v", err)
+			}
+			if err := in.Validate(); err != nil {
+				t.Fatalf("Validate() error = %v", err)
+			}
+			result, err := Generate(in)
+			if err != nil {
+				t.Fatalf("Generate() error = %v", err)
+			}
+			backup := mapAt(t, mapAt(t, decodeOutput(t, result.YAML), "demo_win_sql"), "backup")
+			assertEqual(t, backup, "source", []any{
+				`C:\restic\temp\demo_win_sql\AppA.bak.zip`,
+				`C:\restic\temp\demo_win_sql\OtherDb.bacpac`,
+				`C:\inetpub\www\site`,
+			})
+			script := sidecarContent(t, result, "demo_win_sql-backup.ps1")
+			if !strings.Contains(script, "Backup-SqlDatabase") ||
+				!strings.Contains(script, "sqlpackage") ||
+				!strings.Contains(script, `Write-Host "operator pre-step"`) {
+				t.Fatalf("backup script = %s", script)
+			}
+			if strings.Index(script, "Backup-SqlDatabase") > strings.Index(script, `Write-Host "operator pre-step"`) {
+				t.Fatal("operator hook must run after synthesized dumps")
+			}
+		})
 	}
 }

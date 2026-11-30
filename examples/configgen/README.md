@@ -18,7 +18,8 @@ Skip this folder if backups already exist — go to
 | [`gobackup-archive-sftp.yaml`](gobackup-archive-sftp.yaml) | `gobackup` | SFTP | File archive (gobackup-only storage) |
 | [`gobackup-enhanced-s3.yaml`](gobackup-enhanced-s3.yaml) | `gobackup` | S3 | MSSQL + daily/weekly/monthly schedules |
 | [`resticprofile-sqlbak-s3.yaml`](resticprofile-sqlbak-s3.yaml) | `resticprofile` | S3 / MinIO | Native `.bak` path in restic snapshots |
-| [`resticprofile-hooks-windows.yaml`](resticprofile-hooks-windows.yaml) | `resticprofile` | S3 / MinIO | Windows drive-letter path + `hooks` dump/cleanup |
+| [`resticprofile-hooks-windows.yaml`](resticprofile-hooks-windows.yaml) | `resticprofile` | S3 / MinIO | Windows drive-letter path + operator `hooks` dump/cleanup |
+| [`resticprofile-mssql-databases.yaml`](resticprofile-mssql-databases.yaml) | `resticprofile` | S3 / MinIO | MSSQL via `databases[]` (`bak`+compress and `bacpac`) |
 | [`resticprofile-azure-sas.yaml`](resticprofile-azure-sas.yaml) | `resticprofile` | Azure | Archive + Azure **SAS** (or swap to `account_key_ref`) |
 
 ## Render
@@ -48,12 +49,17 @@ reksicherung configgen \
   local/operator use only — never commit.
 
 Optional `hooks.run_before` / `hooks.run_after` map to GoBackup
-`before_script`/`after_script`. For resticprofile (legacy parity): Windows
-hooks become pure PowerShell `<project>-backup.ps1` /
-`<project>-cleanup.ps1` (+ `.unsafe.ps1`) referenced as
-`powershell -File C:\restic\config\…`. Embed `openbao://…#key` in hook
-strings for secrets. Dump production for resticprofile is operator-owned
-(hooks + `archive.includes`); `databases[]` stays GoBackup-only.
+`before_script`/`after_script`. For resticprofile: Windows hooks become
+pure PowerShell `<project>-backup.ps1` / `<project>-cleanup.ps1`
+(+ `.unsafe.ps1`) referenced as `powershell -File C:\restic\config\…`.
+Embed `openbao://…#key` in hook strings for secrets.
+
+resticprofile accepts `databases[]` for `type: mssql` (`format: bacpac|bak`,
+optional `compress` for bak, optional `dump_dir`). Auto dump/cleanup run
+first, then operator hooks; artifacts are prepended to `archive.includes`.
+postgres/mysql dump synthesis is not implemented. GoBackup accepts omitted
+or `bacpac` only (rejects `bak` / `compress` / `dump_dir`). Operator-owned
+dumps via hooks remain valid (`resticprofile-hooks-windows.yaml`).
 
 ## After render
 
@@ -70,7 +76,7 @@ used in `archive.includes` (see `resticprofile-sqlbak-s3.yaml`).
 
 | | GoBackup | resticprofile |
 | --- | --- | --- |
-| Databases (`mssql` / `mysql` / …) | yes | no — use hooks + `archive` of `.bak`/`.bacpac` |
+| Databases | `mssql`/`mysql`/`postgresql`; MSSQL bacpac only (reject bak/compress/dump_dir) | `mssql` (`format` bacpac or bak, optional `compress`/`dump_dir`); postgres/mysql dump not implemented |
 | Hooks (`run_before` / `run_after`) | `before_script` / `after_script` | `backup.run-before` / `run-after` |
 | Archive paths | POSIX or Windows drive-letter | POSIX or Windows drive-letter |
 | SFTP | yes | no |

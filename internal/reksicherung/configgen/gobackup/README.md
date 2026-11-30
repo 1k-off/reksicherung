@@ -20,6 +20,8 @@ Supported behavior:
 - S3, MinIO, and SFTP storage configuration.
 - MSSQL, PostgreSQL, and MySQL database sources, including certificate
   verification by default and the `ignore_schema_check` argument mapping.
+  MSSQL `format` must be omitted or `bacpac`; `bak`, `compress`, and
+  `dump_dir` are rejected (resticprofile-only).
 - File archives (POSIX or Windows drive-letter paths), compression, and OpenSSL
   encryption, healthchecks notifier switches, and GoBackup's web bind
   configuration.

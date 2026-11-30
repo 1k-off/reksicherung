@@ -1,0 +1,44 @@
+project:
+  name: demo-win-sql
+  service: app
+mode: simple
+storage:
+  type: s3
+  bucket: demo-backups
+  region: eu-central-1
+  endpoint: https://objects.example.test
+  path_prefix: demo-win/prod
+  access_key_id_ref: openbao://secret/reksicherung/sources/demo-win-sql#S3_ACCESS_KEY_ID
+  secret_access_key_ref: openbao://secret/reksicherung/sources/demo-win-sql#S3_SECRET_ACCESS_KEY
+schedules:
+  cron: "0 5 * * *"
+  keep: 14
+  healthcheck_url_ref: openbao://secret/reksicherung/healthchecks#demo-win-sql
+databases:
+  - name: app
+    type: mssql
+    host: 'WIN-HOST\SQL2022'
+    database: AppA
+    username_ref: openbao://secret/reksicherung/backup-db/demo#username
+    password_ref: openbao://secret/reksicherung/backup-db/demo#password
+    trust_server_certificate: true
+    format: bak
+    compress: true
+  - name: other
+    type: mssql
+    host: '.\SQLEXPRESS'
+    database: OtherDb
+    username_ref: openbao://secret/reksicherung/backup-db/demo-other#username
+    password_ref: openbao://secret/reksicherung/backup-db/demo-other#password
+    trust_server_certificate: true
+    format: bacpac
+    ignore_schema_check: true
+archive:
+  includes:
+    - 'C:\inetpub\www\site'
+hooks:
+  run_before:
+    - 'Write-Host "operator pre-step"'
+encryption:
+  enabled: true
+  password_ref: openbao://secret/reksicherung/encryption/demo#RESTIC_PASSWORD

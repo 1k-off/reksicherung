@@ -1,6 +1,6 @@
 # I-CONFIGGEN → reksicherung configgen -provider resticprofile
 # Windows sqlbak-style: operator dump via hooks, restic archives the artifact.
-# databases[] remains unsupported for resticprofile — dump is operator-owned.
+# databases[] is supported for resticprofile MSSQL — see resticprofile-mssql-databases.yaml.
 #
 # Legacy parity with util/configgen restic:
 #   run_before / run_after → pure PowerShell <project>-backup.ps1 /
