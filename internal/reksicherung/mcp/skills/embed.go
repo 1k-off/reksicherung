@@ -1,11 +1,15 @@
 package skills
 
-import "embed"
+import (
+	"io/fs"
 
-//go:generate go run gen_content.go
+	agentskills "github.com/1k-off/reksicherung/internal/skills"
+)
 
-// Content is the bundled Agent Skills tree copied from .agents/skills at
-// generate/embed time. Top-level directories with SKILL.md are published skills.
-//
-//go:embed all:content
-var Content embed.FS
+// Content is the canonical Agent Skills FS (internal/skills).
+var Content = agentskills.Content
+
+// SubContent returns Content as-is (skills live at the FS root).
+func SubContent(embedded fs.FS) (fs.FS, error) {
+	return embedded, nil
+}

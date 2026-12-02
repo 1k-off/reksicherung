@@ -1,5 +1,5 @@
 // Command reksicherung-mcp serves the high-level Reksicherung MCP: Skills over
-// MCP (bundled .agents/skills) plus the restore_check tool surface.
+// MCP (skills from internal/skills) plus the restore_check tool surface.
 package main
 
 import (

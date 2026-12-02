@@ -25,7 +25,7 @@ Module path: `github.com/1k-off/reksicherung`. Catalog API: `reksicherung.1node.
 | Binary | Role |
 | --- | --- |
 | `reksicherung` | Validate catalogs, emit inventory, render configgen YAML, cleanup held DBs, reconcile expired cleanup leases |
-| `reksicherung-mcp` | Skills over MCP (bundled `.agents/skills`) + high-level `restore_check` tool surface |
+| `reksicherung-mcp` | Skills over MCP (from `internal/skills`, exposed as `.agents/skills`) + `restore_check` |
 | `reksicherung-mcp-gobackup` | Discover/stage GoBackup archives per `source_id` (OpenBao) |
 | `reksicherung-mcp-restic` | Discover/stage files from Restic repos per `source_id` (OpenBao) |
 | `reksicherung-mcp-sqlserver-restore` | Restore staged `.bak`/`.bacpac`; integrity check; drop run-scoped DB |

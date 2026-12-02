@@ -7,7 +7,7 @@ on:
     paths:
       - "cmd/**"
       - "internal/**"
-      - ".agents/skills/**"
+      - "internal/skills/**"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/binaries.yml"
@@ -15,7 +15,7 @@ on:
     paths:
       - "cmd/**"
       - "internal/**"
-      - ".agents/skills/**"
+      - "internal/skills/**"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/binaries.yml"

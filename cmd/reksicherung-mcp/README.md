@@ -9,24 +9,20 @@ workflow instructions, then use provider MCPs for discover/stage/restore/inspect
 
 ## Skills over MCP
 
-At build time, `go generate ./internal/reksicherung/mcp/skills` copies
-`.agents/skills/` into an embeddable tree. Top-level packages with `SKILL.md`
-are listed via `skills/list` / `skills/get`; files are served as
-`skill://<name>/…` resources.
+Canonical skill tree: [`internal/skills/`](../../internal/skills/).
+`.agents/skills` is a junction/symlink to that directory for Cursor/agents.
 
-Nested `templates/skills/*/SKILL.md` (under airon-onboard) are supporting files
-of that package, not separate catalog entries.
+Top-level packages with `SKILL.md` are listed via `skills/list` / `skills/get`;
+files are served as `skill://<name>/…` resources. Nested
+`templates/skills/*/SKILL.md` (under airon-onboard) are supporting files of that
+package, not separate catalog entries.
 
 Extension capability: `io.modelcontextprotocol/skills` (`directoryRead: false`
 for now). Official go-sdk helpers are not released yet; this binary implements
 the Final SEP-2640 surface with `AddReceivingCustomMethod` + Resources.
 
-After changing `.agents/skills`, regenerate before commit:
-
-```bash
-go generate ./internal/reksicherung/mcp/skills
-go test ./internal/reksicherung/mcp/skills/... ./cmd/reksicherung-mcp/...
-```
+When adding a new top-level skill directory, add a matching `//go:embed` line in
+`internal/skills/embed.go` (enforced by `TestEmbedCoversAllSkillDirs`).
 
 ## Tool: `restore_check`
 

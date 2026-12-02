@@ -137,11 +137,6 @@ func Attach(server *mcp.Server, rootFS fs.FS) error {
 	return nil
 }
 
-// SubContent returns the embedded content/ subtree for Attach.
-func SubContent(embedded fs.FS) (fs.FS, error) {
-	return fs.Sub(embedded, "content")
-}
-
 func toSkillEntry(skill *Skill) skillEntry {
 	resources := make([]resourceManifestEntry, 0, len(skill.Files))
 	for _, file := range skill.Files {

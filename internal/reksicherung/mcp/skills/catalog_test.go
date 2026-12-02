@@ -53,7 +53,7 @@ func TestEmbeddedContentCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(catalog.Skills()) < 7 {
-		t.Fatalf("embedded skills = %d, want at least the top-level .agents/skills packages", len(catalog.Skills()))
+		t.Fatalf("embedded skills = %d, want at least the top-level internal/skills packages", len(catalog.Skills()))
 	}
 	var names []string
 	for _, skill := range catalog.Skills() {
