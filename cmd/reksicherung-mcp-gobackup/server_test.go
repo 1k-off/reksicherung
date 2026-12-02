@@ -245,13 +245,25 @@ func decodeArchiveResult(t *testing.T, result *mcp.CallToolResult, output any) {
 
 func decodeArchiveResultAllowError(t *testing.T, result *mcp.CallToolResult, output any) {
 	t.Helper()
-	encoded, err := json.Marshal(result.StructuredContent)
-	if err != nil {
-		t.Fatalf("marshal structured result: %v", err)
+	if result.StructuredContent != nil {
+		encoded, err := json.Marshal(result.StructuredContent)
+		if err != nil {
+			t.Fatalf("marshal structured result: %v", err)
+		}
+		if err := json.Unmarshal(encoded, output); err != nil {
+			t.Fatalf("unmarshal structured result %s: %v", encoded, err)
+		}
+		return
 	}
-	if err := json.Unmarshal(encoded, output); err != nil {
-		t.Fatalf("unmarshal structured result %s: %v", encoded, err)
+	if len(result.Content) == 1 {
+		if text, ok := result.Content[0].(*mcp.TextContent); ok {
+			if err := json.Unmarshal([]byte(text.Text), output); err != nil {
+				t.Fatalf("unmarshal error content %s: %v", text.Text, err)
+			}
+			return
+		}
 	}
+	t.Fatalf("tool error missing structured payload: %#v", result)
 }
 
 type fakeArchiveService struct {

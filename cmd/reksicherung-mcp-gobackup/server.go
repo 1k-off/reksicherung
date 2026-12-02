@@ -241,12 +241,23 @@ func newMCPServer(service multiSourceArchives, stagingServices ...multiSourceSta
 			if err != nil {
 				var ambiguous *ambiguousArchiveError
 				if errors.As(err, &ambiguous) {
-					return &mcp.CallToolResult{IsError: true}, stageToolResult{
+					// go-sdk v1.9+ discards typed Out when CallToolResult.IsError
+					// is set; put the payload on the result explicitly.
+					payload := stageToolResult{
 						Code:       "ambiguous_archive",
 						Message:    "archive contains multiple candidate artifacts; pass member_path",
 						Candidates: ambiguous.Candidates,
 						Truncated:  ambiguous.Truncated,
-					}, nil
+					}
+					encoded, marshalErr := json.Marshal(payload)
+					if marshalErr != nil {
+						return nil, stageToolResult{}, errors.New("GoBackup artifact staging failed")
+					}
+					return &mcp.CallToolResult{
+						IsError:           true,
+						Content:           []mcp.Content{&mcp.TextContent{Text: string(encoded)}},
+						StructuredContent: json.RawMessage(encoded),
+					}, stageToolResult{}, nil
 				}
 				return nil, stageToolResult{}, errors.New("GoBackup artifact staging failed")
 			}
