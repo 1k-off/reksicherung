@@ -220,9 +220,10 @@ func buildDatabases(databases []input.Database, bindings *input.Binder) map[stri
 			entry["port"] = 3306
 		}
 		if database.TrustServerCertificate != nil {
-			entry["trustServerCertificate"] = *database.TrustServerCertificate
+			entry["trust_server_certificate"] = *database.TrustServerCertificate
 		} else if dbType == "mssql" {
-			entry["trustServerCertificate"] = false
+			// GoBackup v3+ reads snake_case only (renamed from trustServerCertificate).
+			entry["trust_server_certificate"] = false
 		}
 		if database.IgnoreSchemaCheck {
 			entry["args"] = "/p:VerifyExtraction=false"

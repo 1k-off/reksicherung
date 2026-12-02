@@ -75,7 +75,7 @@ databases:
 	db := mapAt(t, mapAt(t, model, "databases"), "main")
 	assertEqual(t, db, "type", "mssql")
 	assertEqual(t, db, "port", 1433)
-	assertEqual(t, db, "trustServerCertificate", false)
+	assertEqual(t, db, "trust_server_certificate", false)
 	assertEqual(t, db, "args", "/p:VerifyExtraction=false")
 	assertEqual(t, db, "username", "$REKSICHERUNG_DATABASES_MAIN_USERNAME")
 	assertEqual(t, db, "password", "$REKSICHERUNG_DATABASES_MAIN_PASSWORD")
@@ -175,6 +175,9 @@ func TestGenerateMySQLExample(t *testing.T) {
 	db := mapAt(t, mapAt(t, model, "databases"), "main")
 	assertEqual(t, db, "type", "mysql")
 	assertEqual(t, db, "port", 3306)
+	if _, ok := db["trust_server_certificate"]; ok {
+		t.Errorf("mysql database must not set trust_server_certificate: %#v", db)
+	}
 	if _, ok := db["trustServerCertificate"]; ok {
 		t.Errorf("mysql database must not set trustServerCertificate: %#v", db)
 	}
@@ -216,7 +219,10 @@ databases:
 			}
 			model := mapAt(t, mapAt(t, decodeOutput(t, result.YAML), "models"), "mssql_project_default")
 			database := mapAt(t, mapAt(t, model, "databases"), "main")
-			assertEqual(t, database, "trustServerCertificate", test.wantTrustFlag)
+			assertEqual(t, database, "trust_server_certificate", test.wantTrustFlag)
+			if _, ok := database["trustServerCertificate"]; ok {
+				t.Errorf("must emit snake_case trust_server_certificate for GoBackup v3, got camelCase: %#v", database)
+			}
 		})
 	}
 }
