@@ -48,10 +48,11 @@ staged `kind` does not match the type (e.g. `bak` for `mysql`) — verdict `FAIL
 2. **Stage** — provider `*_stage_*` tool with the same `source_id`. Keep
    `artifact_id` and `kind` (`bak` / `bacpac` for sqlserver, `sql` for mysql).
    - **GoBackup ambiguity**: if `gobackup_stage_artifact` returns
-     `code=ambiguous_archive` (or call `gobackup_list_archive_candidates`),
-     choose exactly one `member_path` using `database.name` plus any prompt
-     `archive_member` hints. Retry `gobackup_stage_artifact` with that
-     `member_path`. If more than one candidate still matches equally, or no
+     `code=ambiguous_archive` (or call `gobackup_list_archive_members` with
+     `purpose=database`), choose exactly one `member_path` using
+     `database.name` plus any prompt `archive_member` hints. Retry
+     `gobackup_stage_artifact` with that `member_path`. If more than one
+     candidate still matches equally, or no
      candidate clearly matches — **do not invent** — verdict `FAIL` or
      `INCONCLUSIVE`.
 3. **Restore** — `sqlserver_restore_backup` / `mysql_restore_backup` with

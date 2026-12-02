@@ -24,9 +24,9 @@ type CandidateList struct {
 	Truncated  bool
 }
 
-// AmbiguousError is returned when multiple terminal .bak/.bacpac members exist
-// and no MemberPath was supplied. Callers may inspect Candidates for AI or
-// operator selection.
+// AmbiguousError is returned when multiple terminal DB members exist and no
+// MemberPath was supplied. Callers may inspect Candidates for AI or operator
+// selection.
 type AmbiguousError struct {
 	Candidates []Candidate
 	Truncated  bool
@@ -148,9 +148,10 @@ func ResolveWith(ctx context.Context, source io.ReadCloser, sourceName string, l
 	}
 }
 
-// ListCandidates inspects source and returns terminal .bak/.bacpac members at
-// the first archive level that contains them. Wrapper-only levels are unwrapped
-// when unique. Results are metadata only (no bytes).
+// ListCandidates inspects source and returns terminal DB members
+// (.bak/.bacpac/.sql/.sql.gz) at the first archive level that contains them.
+// Wrapper-only levels are unwrapped when unique. Results are metadata only
+// (no bytes).
 func ListCandidates(ctx context.Context, source io.ReadCloser, sourceName string, limits Limits) (CandidateList, error) {
 	if source == nil {
 		return CandidateList{}, ErrInvalidConfig

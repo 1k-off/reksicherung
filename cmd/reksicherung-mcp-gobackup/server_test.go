@@ -132,7 +132,7 @@ func TestMCPStageReturnsAmbiguousArchiveStructuredError(t *testing.T) {
 		gotNames = append(gotNames, tool.Name)
 	}
 	wantNames := []string{
-		"gobackup_latest", "gobackup_list", "gobackup_list_archive_candidates",
+		"gobackup_latest", "gobackup_list", "gobackup_list_archive_members",
 		"gobackup_select", "gobackup_stage_artifact",
 	}
 	if !reflect.DeepEqual(gotNames, wantNames) {
@@ -151,13 +151,22 @@ func TestMCPStageReturnsAmbiguousArchiveStructuredError(t *testing.T) {
 		t.Fatalf("ambiguous payload = %#v", payload)
 	}
 
-	listed := callArchiveTool(t, client, "gobackup_list_archive_candidates", map[string]any{
+	listed := callArchiveTool(t, client, "gobackup_list_archive_members", map[string]any{
 		"source_id": "shop-production", "id": "archive.zip",
 	})
 	var candidates archiveCandidateList
 	decodeArchiveResult(t, listed, &candidates)
 	if len(candidates.Candidates) != 2 {
-		t.Fatalf("list candidates = %#v", candidates)
+		t.Fatalf("list members = %#v", candidates)
+	}
+
+	filesOnly := callArchiveTool(t, client, "gobackup_list_archive_members", map[string]any{
+		"source_id": "shop-production", "id": "archive.zip", "purpose": "files",
+	})
+	var empty archiveCandidateList
+	decodeArchiveResult(t, filesOnly, &empty)
+	if len(empty.Candidates) != 0 {
+		t.Fatalf("purpose=files members = %#v, want empty", empty)
 	}
 
 	staged := callArchiveTool(t, client, "gobackup_stage_artifact", map[string]any{
@@ -301,7 +310,10 @@ func (fake *fakeStagingService) Stage(_ context.Context, _, _, memberPath string
 	return stagedArtifact{ArtifactID: "staged-b", Kind: "bak", Size: 2}, nil
 }
 
-func (fake *fakeStagingService) ListCandidates(_ context.Context, _, _ string) (archiveCandidateList, error) {
+func (fake *fakeStagingService) ListMembers(_ context.Context, _, _, purpose string) (archiveCandidateList, error) {
+	if purpose == listPurposeFiles {
+		return archiveCandidateList{Candidates: []archiveCandidate{}}, nil
+	}
 	if fake.ambiguous == nil {
 		return archiveCandidateList{}, nil
 	}

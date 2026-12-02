@@ -74,12 +74,12 @@ func (gateway *sourceGateway) Stage(ctx context.Context, sourceID, backupID, mem
 	return stager.Stage(ctx, backupID, memberPath)
 }
 
-func (gateway *sourceGateway) ListCandidates(ctx context.Context, sourceID, backupID string) (archiveCandidateList, error) {
+func (gateway *sourceGateway) ListMembers(ctx context.Context, sourceID, backupID, purpose string) (archiveCandidateList, error) {
 	_, stager, err := gateway.forSource(ctx, sourceID)
 	if err != nil {
 		return archiveCandidateList{}, err
 	}
-	return stager.ListCandidates(ctx, backupID)
+	return stager.ListMembers(ctx, backupID, purpose)
 }
 
 func (gateway *sourceGateway) forSource(ctx context.Context, sourceID string) (*gobackup.Service, *backupStager, error) {

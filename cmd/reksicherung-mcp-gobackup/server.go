@@ -28,7 +28,7 @@ type multiSourceArchives interface {
 
 type multiSourceStaging interface {
 	Stage(context.Context, string, string, string) (stagedArtifact, error)
-	ListCandidates(context.Context, string, string) (archiveCandidateList, error)
+	ListMembers(context.Context, string, string, string) (archiveCandidateList, error)
 }
 
 type listArgs struct {
@@ -48,12 +48,13 @@ type selectArgs struct {
 type stageArgs struct {
 	SourceID   string `json:"source_id" jsonschema:"Catalog source_id; OpenBao path secret/reksicherung/sources/<source_id>."`
 	ID         string `json:"id" jsonschema:"Exact backup ID returned by list or select."`
-	MemberPath string `json:"member_path,omitempty" jsonschema:"Optional exact archive member path from gobackup_list_archive_candidates when multiple .bak/.bacpac files exist."`
+	MemberPath string `json:"member_path,omitempty" jsonschema:"Optional exact archive member path from gobackup_list_archive_members when multiple terminal DB members exist."`
 }
 
-type listCandidatesArgs struct {
+type listMembersArgs struct {
 	SourceID string `json:"source_id" jsonschema:"Catalog source_id; OpenBao path secret/reksicherung/sources/<source_id>."`
 	ID       string `json:"id" jsonschema:"Exact backup ID returned by list or select."`
+	Purpose  string `json:"purpose,omitempty" jsonschema:"Member filter: database (default), files (reserved, empty), or all."`
 }
 
 // stageToolResult is the gobackup_stage_artifact output. On success artifact
@@ -89,8 +90,8 @@ func (args *stageArgs) UnmarshalJSON(data []byte) error {
 	return decodeStrictJSON(data, (*input)(args))
 }
 
-func (args *listCandidatesArgs) UnmarshalJSON(data []byte) error {
-	type input listCandidatesArgs
+func (args *listMembersArgs) UnmarshalJSON(data []byte) error {
+	type input listMembersArgs
 	return decodeStrictJSON(data, (*input)(args))
 }
 
@@ -192,28 +193,34 @@ func newMCPServer(service multiSourceArchives, stagingServices ...multiSourceSta
 	if len(stagingServices) != 0 && stagingServices[0] != nil {
 		destructive, idempotent, openWorld := false, false, true
 		mcp.AddTool(server, &mcp.Tool{
-			Name: "gobackup_list_archive_candidates",
-			Description: "Download one GoBackup archive for source_id and list terminal .bak/.bacpac member paths " +
-				"(metadata only). Use when staging reports ambiguous_archive, then pass member_path to gobackup_stage_artifact.",
+			Name: "gobackup_list_archive_members",
+			Description: "Download one GoBackup archive for source_id and list terminal member paths (metadata only). " +
+				"purpose defaults to database (bak/bacpac/sql/sql.gz). purpose=files is reserved and returns an empty list. " +
+				"Use when staging reports ambiguous_archive, then pass member_path to gobackup_stage_artifact.",
 			Annotations: readOnlyToolAnnotations(),
-		}, func(ctx context.Context, _ *mcp.CallToolRequest, args listCandidatesArgs) (*mcp.CallToolResult, archiveCandidateList, error) {
+		}, func(ctx context.Context, _ *mcp.CallToolRequest, args listMembersArgs) (*mcp.CallToolResult, archiveCandidateList, error) {
 			if !secrets.ValidSourceID(args.SourceID) {
 				return nil, archiveCandidateList{}, errors.New("invalid source_id")
 			}
 			if !validBackupID(args.ID) {
 				return nil, archiveCandidateList{}, errors.New("invalid backup ID")
 			}
-			result, err := stagingServices[0].ListCandidates(ctx, args.SourceID, args.ID)
+			purpose, err := normalizeListPurpose(args.Purpose)
 			if err != nil {
-				return nil, archiveCandidateList{}, errors.New("GoBackup archive candidate listing failed")
+				return nil, archiveCandidateList{}, err
+			}
+			result, err := stagingServices[0].ListMembers(ctx, args.SourceID, args.ID, purpose)
+			if err != nil {
+				return nil, archiveCandidateList{}, errors.New("GoBackup archive member listing failed")
 			}
 			return nil, result, nil
 		})
 
 		mcp.AddTool(server, &mcp.Tool{
 			Name: "gobackup_stage_artifact",
-			Description: "Read the selected GoBackup object for source_id, resolve nested wrappers, and stage one .bak or BACPAC file. " +
-				"When multiple terminal members exist, returns ambiguous_archive with candidates; retry with member_path.",
+			Description: "Read the selected GoBackup object for source_id, resolve nested wrappers, and stage one DB artifact " +
+				"(bak, bacpac, or sql). When multiple terminal DB members exist, returns ambiguous_archive with candidates; " +
+				"retry with member_path from gobackup_list_archive_members.",
 			Annotations: &mcp.ToolAnnotations{
 				ReadOnlyHint:    false,
 				DestructiveHint: &destructive,
@@ -251,6 +258,23 @@ func newMCPServer(service multiSourceArchives, stagingServices ...multiSourceSta
 		})
 	}
 	return server
+}
+
+const (
+	listPurposeDatabase = "database"
+	listPurposeFiles    = "files"
+	listPurposeAll      = "all"
+)
+
+func normalizeListPurpose(purpose string) (string, error) {
+	switch purpose {
+	case "", listPurposeDatabase:
+		return listPurposeDatabase, nil
+	case listPurposeFiles, listPurposeAll:
+		return purpose, nil
+	default:
+		return "", errors.New("invalid purpose")
+	}
 }
 
 func toBackupOutput(backup gobackup.Backup) backupOutput {

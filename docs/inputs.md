@@ -38,7 +38,7 @@ Operator onboarding (non-schema): [`getting-started.md`](getting-started.md),
 6. Fail closed: missing required OpenBao fields or schema violations abort setup/run.
 7. Do not hard-code Airon (or any other orchestrator) into Reksicherung core contracts.
 8. For GoBackup archives with multiple `.bak`/`.bacpac` members, use MCP
-   `ambiguous_archive` / `gobackup_list_archive_candidates` plus optional
+   `ambiguous_archive` / `gobackup_list_archive_members` plus optional
    `I-PROMPT` slot `archive_member`; never invent `member_path` when hints are
    inconclusive.
 

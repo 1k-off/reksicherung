@@ -160,7 +160,7 @@ Summary for a GoBackup `latest` source:
 
 1. `gobackup_latest` / `gobackup_list` with `source_id`
 2. `gobackup_stage_artifact` → keep `artifact_id` + `kind`
-3. On `ambiguous_archive`: `gobackup_list_archive_candidates`, pick one
+3. On `ambiguous_archive`: `gobackup_list_archive_members`, pick one
    `member_path`, retry stage (fail closed if still ambiguous)
 4. `sqlserver_restore_backup` with `run_id`, `artifact_id`, `source_database`
 5. `sqlserver_check_restore_integrity`

@@ -151,7 +151,7 @@ not treat as hard stack failure.
 ### GoBackup `latest` OK but `stage_artifact` fails
 
 Opaque `GoBackup artifact staging failed` (and often the same for
-`list_archive_candidates`) can happen while `gobackup_latest` / list still
+`list_archive_members`) can happen while `gobackup_latest` / list still
 works — S3 list/stat is fine, download/resolve is not.
 
 Treat as **source FAIL**, write evidence + registry (`restored_database: null`),
