@@ -168,11 +168,17 @@ func decodeStrict(data []byte, target any) error {
 
 // NewServer registers the single high-level restore_check operation. The MCP
 // transport that serves this server is responsible for authentication and TLS.
-func NewServer(service Service) *mcp.Server {
+// Pass opts to set Instructions, Extensions (for Skills over MCP), or other
+// server options; nil opts uses SDK defaults.
+func NewServer(service Service, opts ...*mcp.ServerOptions) *mcp.Server {
+	var options *mcp.ServerOptions
+	if len(opts) > 0 {
+		options = opts[0]
+	}
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "reksicherung",
 		Version: "0.1.0",
-	}, nil)
+	}, options)
 
 	mcp.AddTool[json.RawMessage, Result](server, &mcp.Tool{
 		Name:        "restore_check",

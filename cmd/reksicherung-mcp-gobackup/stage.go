@@ -26,12 +26,12 @@ type stagedArtifact struct {
 type archiveCandidate struct {
 	Path     string `json:"path" jsonschema:"Exact member path inside the archive."`
 	Size     int64  `json:"size" jsonschema:"Uncompressed member size in bytes."`
-	KindHint string `json:"kind_hint" jsonschema:"Suggested artifact kind from the file extension: bak, bacpac, or sql."`
+	KindHint string `json:"kind_hint" jsonschema:"Suggested artifact kind from the file extension: bak, bacpac, sql, or file."`
 }
 
 type archiveCandidateList struct {
-	Candidates []archiveCandidate `json:"candidates" jsonschema:"Terminal .bak/.bacpac/.sql/.sql.gz members; metadata only."`
-	Truncated  bool               `json:"truncated" jsonschema:"True when additional candidates were omitted by the cap."`
+	Candidates []archiveCandidate `json:"candidates" jsonschema:"Archive members matching purpose; metadata only."`
+	Truncated  bool               `json:"truncated" jsonschema:"True when additional members were omitted by the cap."`
 }
 
 // ambiguousArchiveError is returned to MCP handlers with a parseable candidate
@@ -96,9 +96,18 @@ func (stager *backupStager) Stage(ctx context.Context, backupID, memberPath stri
 	return stagedArtifact{ArtifactID: saved.ID, Kind: saved.Kind, Size: saved.Size}, nil
 }
 
-func (stager *backupStager) ListCandidates(ctx context.Context, backupID string) (archiveCandidateList, error) {
+func (stager *backupStager) ListMembers(ctx context.Context, backupID, purpose string) (archiveCandidateList, error) {
 	if ctx == nil || !validBackupID(backupID) {
 		return archiveCandidateList{}, errors.New("invalid backup selection")
+	}
+	switch purpose {
+	case listPurposeFiles:
+		// Reserved for future file-backup checks; do not invent leaf-file enumeration yet.
+		return archiveCandidateList{Candidates: []archiveCandidate{}}, nil
+	case "", listPurposeDatabase, listPurposeAll:
+		// purpose=all currently matches database until non-DB leaf enumeration ships.
+	default:
+		return archiveCandidateList{}, errors.New("invalid purpose")
 	}
 	source, err := stager.source.Open(ctx, backupID)
 	if err != nil {
@@ -106,7 +115,7 @@ func (stager *backupStager) ListCandidates(ctx context.Context, backupID string)
 	}
 	listed, err := artifact.ListCandidates(ctx, source, filepath.Base(backupID), stager.limits)
 	if err != nil {
-		return archiveCandidateList{}, errors.New("could not list archive candidates")
+		return archiveCandidateList{}, errors.New("could not list archive members")
 	}
 	return archiveCandidateList{
 		Candidates: toArchiveCandidates(listed.Candidates),

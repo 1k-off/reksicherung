@@ -1,3 +1,10 @@
+---
+name: reksicherung-operate
+description: >-
+  Day-2 Reksicherung operations and triage: hold_for_review cleanup, reconciler
+  leases, and fail-closed incident handling using documented inputs only.
+---
+
 # Reksicherung operate
 
 Day-2 operations and triage using documented inputs only.

@@ -72,9 +72,13 @@ func TestBackupStagerAmbiguousRequiresMemberPath(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	listed, err := stager.ListCandidates(context.Background(), "run/archive.zip")
+	listed, err := stager.ListMembers(context.Background(), "run/archive.zip", listPurposeDatabase)
 	if err != nil || len(listed.Candidates) != 2 {
-		t.Fatalf("ListCandidates() = %#v, err %v", listed, err)
+		t.Fatalf("ListMembers() = %#v, err %v", listed, err)
+	}
+	files, err := stager.ListMembers(context.Background(), "run/archive.zip", listPurposeFiles)
+	if err != nil || len(files.Candidates) != 0 {
+		t.Fatalf("ListMembers(files) = %#v, err %v", files, err)
 	}
 	_, err = stager.Stage(context.Background(), "run/archive.zip", "")
 	var ambiguous *ambiguousArchiveError

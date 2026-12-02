@@ -1,3 +1,11 @@
+---
+name: reksicherung-add-source
+description: >-
+  Add one database/backup source to the thin catalog and OpenBao sources KV
+  without putting storage credentials in compose .env. Use when registering a
+  new source_id before restore-check.
+---
+
 # Reksicherung add-source
 
 Add one database/backup source without editing compose `.env` storage keys.

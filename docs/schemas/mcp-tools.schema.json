@@ -26,12 +26,17 @@
         "id": { "type": "string" }
       }
     },
-    "gobackup_list_archive_candidates": {
+    "gobackup_list_archive_members": {
       "type": "object",
       "required": ["source_id", "id"],
       "properties": {
         "source_id": { "type": "string" },
-        "id": { "type": "string" }
+        "id": { "type": "string" },
+        "purpose": {
+          "type": "string",
+          "enum": ["database", "files", "all"],
+          "description": "Member filter. database (default): bak/bacpac/sql/sql.gz. files: reserved, empty list. all: currently same as database."
+        }
       }
     },
     "gobackup_stage_artifact": {
@@ -42,7 +47,7 @@
         "id": { "type": "string" },
         "member_path": {
           "type": "string",
-          "description": "Exact archive member path from gobackup_list_archive_candidates when multiple terminal .bak/.bacpac files exist."
+          "description": "Exact archive member path from gobackup_list_archive_members when multiple terminal DB members exist."
         }
       }
     },
@@ -61,7 +66,7 @@
             "properties": {
               "path": { "type": "string" },
               "size": { "type": "integer" },
-              "kind_hint": { "type": "string", "enum": ["bak", "bacpac"] }
+              "kind_hint": { "type": "string", "enum": ["bak", "bacpac", "sql", "file"] }
             }
           }
         },

@@ -25,6 +25,7 @@ Module path: `github.com/1k-off/reksicherung`. Catalog API: `reksicherung.1node.
 | Binary | Role |
 | --- | --- |
 | `reksicherung` | Validate catalogs, emit inventory, render configgen YAML, cleanup held DBs, reconcile expired cleanup leases |
+| `reksicherung-mcp` | Skills over MCP (from `internal/skills`, exposed as `.agents/skills`) + `restore_check` |
 | `reksicherung-mcp-gobackup` | Discover/stage GoBackup archives per `source_id` (OpenBao) |
 | `reksicherung-mcp-restic` | Discover/stage files from Restic repos per `source_id` (OpenBao) |
 | `reksicherung-mcp-sqlserver-restore` | Restore staged `.bak`/`.bacpac`; integrity check; drop run-scoped DB |
@@ -33,7 +34,8 @@ Module path: `github.com/1k-off/reksicherung`. Catalog API: `reksicherung.1node.
 | `reksicherung-mcp-mysql` | Bounded read-only `mysql_*` inspection tools for semantic review (image `mcp-mysql-inspect`) |
 
 GHCR images (lab tag `latest`; pin digests for production):
-`ghcr.io/1k-off/reksicherung/{mcp-gobackup,mcp-restic,mcp-sqlserver-restore,mcp-sqlserver-inspect,mcp-mysql-restore,mcp-mysql-inspect,cli}:<TAG>`.
+`ghcr.io/1k-off/reksicherung/{mcp,mcp-gobackup,mcp-restic,mcp-sqlserver-restore,mcp-sqlserver-inspect,mcp-mysql-restore,mcp-mysql-inspect,cli}:<TAG>`
+(image `mcp` for `reksicherung-mcp` lands with the container publish pipeline).
 
 Tool family is chosen by catalog `database.type` (`sqlserver_*` vs `mysql_*`). For both, integrity `command_completed` means only that the check command exited without error — it is **not** a clean-integrity verdict.
 

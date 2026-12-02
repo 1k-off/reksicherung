@@ -9,6 +9,7 @@ launches each MCP binary (usually `docker`/`podman run --rm -i`).
 **Images (GHCR):**
 
 ```text
+ghcr.io/1k-off/reksicherung/mcp:<TAG>                  # Skills over MCP + restore_check (host binary until image ships)
 ghcr.io/1k-off/reksicherung/mcp-gobackup:<TAG>
 ghcr.io/1k-off/reksicherung/mcp-restic:<TAG>
 ghcr.io/1k-off/reksicherung/mcp-sqlserver-restore:<TAG>
@@ -17,6 +18,9 @@ ghcr.io/1k-off/reksicherung/mcp-mysql-restore:<TAG>
 ghcr.io/1k-off/reksicherung/mcp-mysql-inspect:<TAG>
 ghcr.io/1k-off/reksicherung/cli:<TAG>
 ```
+
+Attach `reksicherung-mcp` for Agent Skills (`skills/list` → `resources/read`).
+Provider MCP servers stay tools-only.
 
 Recommended lab tag until you pin digests for production: `latest`.
 Compose project in [`examples/compose`](../examples/compose/) is named
@@ -50,6 +54,9 @@ prefer the same runtime you used for compose (`docker` or `podman`).
 ```json
 {
   "mcpServers": {
+    "reksicherung": {
+      "command": "/path/to/reksicherung-mcp"
+    },
     "reksicherung-gobackup": {
       "command": "docker",
       "args": [
@@ -153,7 +160,7 @@ Summary for a GoBackup `latest` source:
 
 1. `gobackup_latest` / `gobackup_list` with `source_id`
 2. `gobackup_stage_artifact` → keep `artifact_id` + `kind`
-3. On `ambiguous_archive`: `gobackup_list_archive_candidates`, pick one
+3. On `ambiguous_archive`: `gobackup_list_archive_members`, pick one
    `member_path`, retry stage (fail closed if still ambiguous)
 4. `sqlserver_restore_backup` with `run_id`, `artifact_id`, `source_database`
 5. `sqlserver_check_restore_integrity`
