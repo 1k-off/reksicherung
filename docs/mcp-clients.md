@@ -9,6 +9,7 @@ launches each MCP binary (usually `docker`/`podman run --rm -i`).
 **Images (GHCR):**
 
 ```text
+ghcr.io/1k-off/reksicherung/mcp:<TAG>                  # Skills over MCP + restore_check (host binary until image ships)
 ghcr.io/1k-off/reksicherung/mcp-gobackup:<TAG>
 ghcr.io/1k-off/reksicherung/mcp-restic:<TAG>
 ghcr.io/1k-off/reksicherung/mcp-sqlserver-restore:<TAG>
@@ -17,6 +18,9 @@ ghcr.io/1k-off/reksicherung/mcp-mysql-restore:<TAG>
 ghcr.io/1k-off/reksicherung/mcp-mysql-inspect:<TAG>
 ghcr.io/1k-off/reksicherung/cli:<TAG>
 ```
+
+Attach `reksicherung-mcp` for Agent Skills (`skills/list` → `resources/read`).
+Provider MCP servers stay tools-only.
 
 Recommended lab tag until you pin digests for production: `latest`.
 Compose project in [`examples/compose`](../examples/compose/) is named
@@ -50,6 +54,9 @@ prefer the same runtime you used for compose (`docker` or `podman`).
 ```json
 {
   "mcpServers": {
+    "reksicherung": {
+      "command": "/path/to/reksicherung-mcp"
+    },
     "reksicherung-gobackup": {
       "command": "docker",
       "args": [

@@ -24,6 +24,7 @@ Short terms used in operator docs and skills. Full contracts: [`inputs.md`](inpu
 | **PASS / FAIL / INCONCLUSIVE** | Authoritative verdicts. Never invent PASS when OpenBao/MCP/archive selection is incomplete. |
 | **semanticReview** | Optional AI read-only SQL inspection after integrity check. Cannot override a failed required check. |
 | **reconciler** | Compose service that retries expired automatic DB cleanup leases. Never stops SQL Server. |
-| **MCP** | Constrained tool servers (gobackup, restic, sqlserver-restore, sqlserver-inspect, mysql-restore, mysql-inspect). Reksicherung does not start containers from skills. |
+| **MCP** | Constrained tool servers. `reksicherung-mcp` ships Skills over MCP + `restore_check`; providers are gobackup, restic, sqlserver-restore/inspect, mysql-restore/inspect. Reksicherung does not start containers from skills. |
+| **Skills over MCP** | SEP-2640 extension (`io.modelcontextprotocol/skills`): `skills/list` / `skills/get` + `resources/read` for `skill://…`. Only `reksicherung-mcp` publishes skills (from `.agents/skills`). |
 | **Airon** | Optional job/orchestrator binding under `examples/airon/` and skill `reksicherung-airon-onboard`. Not required. |
 | **I-*** | Documented input ids in [`inputs.md`](inputs.md) (e.g. `I-CATALOG`, `I-COMPOSE-ENV`). Unsupported surface if missing from that registry. |

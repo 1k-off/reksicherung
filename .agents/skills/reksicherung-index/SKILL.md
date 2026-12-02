@@ -37,6 +37,7 @@ Both bootstrap and airon-onboard use GHCR (no image build for operators).
 | --- | --- |
 | `reksicherung` CLI validate/catalog | add-source, bootstrap, schedule-verify |
 | `reksicherung configgen` | configgen (optional) |
+| MCP `reksicherung-mcp` (Skills over MCP) | index + all journey skills via `skills/list` |
 | MCP gobackup / restic / sqlserver* / mysql* | restore-check (branches on `database.type`), mcp-clients |
 | OpenBao defaults/sqlserver/mysql | bootstrap, compose RUNBOOK |
 | OpenBao public TLS (Traefik) | `examples/openbao-traefik/` (+ `reksicherung openbao` CLI) |

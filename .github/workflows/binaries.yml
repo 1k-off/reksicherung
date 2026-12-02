@@ -7,6 +7,7 @@ on:
     paths:
       - "cmd/**"
       - "internal/**"
+      - ".agents/skills/**"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/binaries.yml"
@@ -14,6 +15,7 @@ on:
     paths:
       - "cmd/**"
       - "internal/**"
+      - ".agents/skills/**"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/binaries.yml"
@@ -70,6 +72,7 @@ jobs:
 
           binaries=(
             reksicherung:./cmd/reksicherung
+            reksicherung-mcp:./cmd/reksicherung-mcp
             reksicherung-mcp-gobackup:./cmd/reksicherung-mcp-gobackup
             reksicherung-mcp-restic:./cmd/reksicherung-mcp-restic
             reksicherung-mcp-sqlserver:./cmd/reksicherung-mcp-sqlserver

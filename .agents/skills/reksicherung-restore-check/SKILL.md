@@ -1,3 +1,11 @@
+---
+name: reksicherung-restore-check
+description: >-
+  Run a backup restoreability check through Reksicherung MCP tools for one or
+  more source_id values. Do not manage containers; fail closed on ambiguity.
+  Use after catalog inventory is available and provider MCP servers are attached.
+---
+
 # Reksicherung restore-check skill
 
 Run a backup restoreability check through Reksicherung MCP tools. Do not create,
