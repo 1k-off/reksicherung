@@ -74,7 +74,7 @@ prompts:
       - gobackup__gobackup_list
       - gobackup__gobackup_latest
       - gobackup__gobackup_select
-      - gobackup__gobackup_list_archive_candidates
+      - gobackup__gobackup_list_archive_members
       - gobackup__gobackup_stage_artifact
       - restic__restic_list_snapshots
       - restic__restic_select_snapshot

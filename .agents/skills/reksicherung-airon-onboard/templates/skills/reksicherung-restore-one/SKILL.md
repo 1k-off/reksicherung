@@ -34,8 +34,9 @@ create, start, or stop containers.
    - GoBackup: `gobackup__gobackup_stage_artifact` → keep `artifact_id` + `kind`
    - Restic: `restic__restic_stage_artifact` with **exact** catalog `backupPath`
      as `backup_path`. If missing → `FAIL:` and stop. Never invent paths.
-   - On `code=ambiguous_archive`: `gobackup__gobackup_list_archive_candidates`,
-     pick `member_path` using `database.name` + hints, retry. Still ambiguous →
+   - On `code=ambiguous_archive`: `gobackup__gobackup_list_archive_members`
+     (`purpose=database`), pick `member_path` using `database.name` + hints,
+     retry. Still ambiguous →
      `FAIL:` — do not invent a path.
    Keep `kind`: `bak`/`bacpac` → SQL Server; `sql` → MySQL.
    **Branch on `database.type`** (catalog; default `sqlserver`) and use only

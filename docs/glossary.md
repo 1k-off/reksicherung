@@ -16,7 +16,7 @@ Short terms used in operator docs and skills. Full contracts: [`inputs.md`](inpu
 | **configgen (`I-CONFIGGEN`)** | Optional backup-as-code YAML → GoBackup / resticprofile files. Skip if backups already exist. |
 | **staging / artifact_id** | Provider MCP downloads a `.bak`/`.bacpac` (SQL Server) or `.sql`/`.sql.gz` logical dump (MySQL, kind `sql`) into a shared volume; restore MCP restores by opaque `artifact_id`. |
 | **backupPath** | Catalog field for restic: absolute path of the `.bak` inside each snapshot. |
-| **archive_member / member_path** | When a GoBackup archive has several `.bak`/`.bacpac` files, pick one path; never invent if ambiguous. |
+| **archive_member / member_path** | When a GoBackup archive has several terminal DB members (`.bak`/`.bacpac`/`.sql`/`.sql.gz`), pick one path via `gobackup_list_archive_members`; never invent if ambiguous. |
 | **run_id** | Reksicherung’s id for one restore-check. Names the run-scoped DB (`reksicherung_<hash>`). |
 | **external_run_id** | Optional orchestrator correlation id (tool arg or MCP `_meta` `1node.xyz/external-run-id`). |
 | **cleanup `delete`** | Drop the run-scoped DB after the check (default for unattended). |
