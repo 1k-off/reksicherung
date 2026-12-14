@@ -42,7 +42,7 @@ Tool family is chosen by catalog `database.type` (`sqlserver_*` vs `mysql_*`). F
 ## Operator journey (summary)
 
 1. Compose stack: OpenBao + SQL Server (and/or MySQL) + reconciler — [`examples/compose/RUNBOOK.md`](examples/compose/RUNBOOK.md).
-2. **Optional** backup-as-code: templates in [`examples/configgen/`](examples/configgen/), then `reksicherung configgen` ([`reksicherung-configgen`](.agents/skills/reksicherung-configgen/SKILL.md)).
+2. **Optional** backup-as-code: templates in [`examples/configgen/`](examples/configgen/), then `reksicherung configgen` or the Go library [`configgen/`](configgen/README.md) ([`reksicherung-configgen`](.agents/skills/reksicherung-configgen/SKILL.md)).
 3. Thin catalog + OpenBao `sources/<id>` ([`examples/catalog.example.yaml`](examples/catalog.example.yaml), [`reksicherung-add-source`](.agents/skills/reksicherung-add-source/SKILL.md)).
 4. Attach MCP ([`docs/mcp-clients.md`](docs/mcp-clients.md) or Airon) and dry-run ([`reksicherung-restore-check`](.agents/skills/reksicherung-restore-check/SKILL.md)).
 5. Recurring coverage after PASS ([`reksicherung-schedule-verify`](.agents/skills/reksicherung-schedule-verify/SKILL.md)).

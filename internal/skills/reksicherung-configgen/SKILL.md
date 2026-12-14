@@ -19,6 +19,7 @@ install agents on servers, resolve OpenBao secrets, or start containers.
 - `I-CONFIGGEN` — `docs/schemas/configgen-input.schema.json`
 - **Operator examples:** [`examples/configgen/`](../../../examples/configgen/) (MSSQL S3/Azure, SFTP, enhanced, resticprofile MSSQL `databases[]` + Azure SAS)
 - Schema fixtures: `docs/schemas/fixtures/valid/configgen.*.yaml`
+- Public library: [`configgen/`](../../../configgen/README.md) (`Generate` / `ResolveUnsafe`)
 - Package docs: `internal/reksicherung/configgen/{input,gobackup,resticprofile}/README.md`
 
 ## Choose provider

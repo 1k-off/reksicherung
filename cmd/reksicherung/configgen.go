@@ -11,10 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/gobackup"
-	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/input"
-	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/resolve"
-	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/resticprofile"
+	"github.com/1k-off/reksicherung/configgen"
+	"github.com/1k-off/reksicherung/internal/reksicherung/secrets"
 )
 
 func runConfiggen(args []string, stdout, stderr io.Writer) error {
@@ -42,41 +40,25 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 	}
 	defer file.Close()
 
-	decoded, err := input.Decode(file)
+	result, err := configgen.Generate(configgen.Provider(*provider), file)
 	if err != nil {
 		return err
-	}
-	if err := decoded.Validate(); err != nil {
-		return err
-	}
-
-	var safeYAML []byte
-	var bindings []input.Binding
-	var sidecars []resticprofile.Sidecar
-	switch strings.ToLower(strings.TrimSpace(*provider)) {
-	case "gobackup":
-		result, err := gobackup.Generate(decoded)
-		if err != nil {
-			return err
-		}
-		safeYAML, bindings = result.YAML, result.Bindings
-	case "resticprofile":
-		result, err := resticprofile.Generate(decoded)
-		if err != nil {
-			return err
-		}
-		safeYAML, bindings, sidecars = result.YAML, result.Bindings, result.Sidecars
-	default:
-		return fmt.Errorf("unsupported provider %q (want gobackup or resticprofile)", *provider)
 	}
 
 	bao, err := openBaoProvider(true)
 	if err != nil {
 		return fmt.Errorf("configgen unsafe render requires OpenBao: %w", err)
 	}
-	unsafeYAML, err := resolve.UnsafeYAML(ctx, safeYAML, bindings, bao)
+	resolver := configgen.ResolverFunc(func(ctx context.Context, reference string) ([]byte, error) {
+		ref, err := secrets.ParseReference(reference)
+		if err != nil {
+			return nil, err
+		}
+		return bao.Resolve(ctx, ref)
+	})
+	unsafe, err := configgen.ResolveUnsafe(ctx, result, resolver)
 	if err != nil {
-		return fmt.Errorf("configgen unsafe render: %w", err)
+		return err
 	}
 
 	safePath, unsafePath := configgenOutputPaths(*outPath)
@@ -84,14 +66,18 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
 	}
-	if err := os.WriteFile(safePath, safeYAML, 0o644); err != nil {
+	if err := os.WriteFile(safePath, result.SafeYAML, 0o644); err != nil {
 		return fmt.Errorf("write safe config: %w", err)
 	}
-	if err := os.WriteFile(unsafePath, unsafeYAML, 0o600); err != nil {
+	if err := os.WriteFile(unsafePath, unsafe.UnsafeYAML, 0o600); err != nil {
 		return fmt.Errorf("write unsafe config: %w", err)
 	}
-	for _, sc := range sidecars {
-		if filepath.Base(sc.Name) != sc.Name || strings.Contains(sc.Name, "..") {
+	unsafeByName := make(map[string][]byte, len(unsafe.Sidecars))
+	for _, sc := range unsafe.Sidecars {
+		unsafeByName[sc.Name] = sc.Content
+	}
+	for _, sc := range result.Sidecars {
+		if err := configgen.ValidSidecarName(sc.Name); err != nil {
 			return fmt.Errorf("refusing unsafe sidecar name %q", sc.Name)
 		}
 		path := filepath.Join(outDir, sc.Name)
@@ -102,9 +88,9 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 		if err := os.WriteFile(path, sc.Content, mode); err != nil {
 			return fmt.Errorf("write hook sidecar: %w", err)
 		}
-		unsafeSidecar, err := resolve.UnsafeText(ctx, sc.Content, bindings, bao)
-		if err != nil {
-			return fmt.Errorf("configgen unsafe sidecar %s: %w", sc.Name, err)
+		unsafeSidecar, ok := unsafeByName[sc.Name]
+		if !ok {
+			return fmt.Errorf("configgen unsafe sidecar %s: missing resolved content", sc.Name)
 		}
 		unsafeSidecarPath := filepath.Join(outDir, configgenUnsafeSidecarName(sc.Name))
 		if err := os.WriteFile(unsafeSidecarPath, unsafeSidecar, 0o600); err != nil {
@@ -115,7 +101,7 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 		if err := os.MkdirAll(filepath.Dir(*bindingsPath), 0o755); err != nil {
 			return fmt.Errorf("create bindings directory: %w", err)
 		}
-		encoded, err := json.MarshalIndent(bindings, "", "  ")
+		encoded, err := json.MarshalIndent(result.Bindings, "", "  ")
 		if err != nil {
 			return fmt.Errorf("marshal bindings: %w", err)
 		}
@@ -124,9 +110,9 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 			return fmt.Errorf("write bindings: %w", err)
 		}
 	}
-	fmt.Fprintf(stdout, "wrote safe %s and unsafe %s (%d bindings", safePath, unsafePath, len(bindings))
-	if len(sidecars) > 0 {
-		fmt.Fprintf(stdout, ", %d hook scripts", len(sidecars))
+	fmt.Fprintf(stdout, "wrote safe %s and unsafe %s (%d bindings", safePath, unsafePath, len(result.Bindings))
+	if len(result.Sidecars) > 0 {
+		fmt.Fprintf(stdout, ", %d hook scripts", len(result.Sidecars))
 	}
 	fmt.Fprintln(stdout, ")")
 	return nil
