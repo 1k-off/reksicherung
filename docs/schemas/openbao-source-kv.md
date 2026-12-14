@@ -11,7 +11,9 @@ Project boundary: **one OpenBao** (or dedicated mount/namespace) per restore-che
 | `secret/reksicherung/sqlserver` | `openbao-sqlserver.schema.json` |
 | `secret/reksicherung/mysql` | `openbao-mysql.schema.json` |
 
-`<source_id>` equals `BackupCatalog.backups[].id`.
+`<source_id>` equals `BackupCatalog.backups[].id` and I-CONFIGGEN `source_id`
+(same naming rules: lowercase flat label, max 63). Per-source storage refs in
+configgen YAML should use `openbao://secret/reksicherung/sources/<source_id>#…`.
 
 ## Field merge (sources)
 

@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider gobackup
+provider: gobackup
+source_id: demo-archive
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # File archive to SFTP (resticprofile rejects sftp — use gobackup only).
 project:
   name: files-edge
@@ -22,3 +24,4 @@ archive:
 encryption:
   enabled: true
   password_ref: openbao://secret/reksicherung/encryption#files-edge
+

@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider gobackup
+provider: gobackup
+source_id: demo-app-b
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # Enhanced mode: separate daily / weekly / monthly models.
 project:
   name: demo-app-b
@@ -34,3 +36,4 @@ databases:
     database: AppB
     username_ref: openbao://secret/reksicherung/backup-db/demo-b#username
     password_ref: openbao://secret/reksicherung/backup-db/demo-b#password
+

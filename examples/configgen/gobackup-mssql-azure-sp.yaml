@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider gobackup
+provider: gobackup
+source_id: demo-mssql-azure
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # Azure Blob via service principal (exactly one of SP or account_sas_ref; no account key).
 project:
   name: demo-app-a
@@ -23,3 +25,4 @@ databases:
     database: AppA
     username_ref: openbao://secret/reksicherung/backup-db/demo-a#username
     password_ref: openbao://secret/reksicherung/backup-db/demo-a#password
+

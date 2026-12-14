@@ -6,6 +6,7 @@
 // bindings via a caller-supplied Resolver; the returned documents contain
 // secrets and must be handled carefully (write mode 0600, never commit).
 //
+// Provider and source_id come from the I-CONFIGGEN YAML (required fields).
 // This package does not perform file I/O. Callers own reading inputs and
 // writing outputs. It is a thin facade over internal generate/validate — it
 // does not reimplement those pipelines.
@@ -22,7 +23,7 @@ import (
 	"github.com/1k-off/reksicherung/internal/reksicherung/configgen/resticprofile"
 )
 
-// Provider selects the target configuration format.
+// Provider selects the target configuration format (from YAML `provider`).
 type Provider string
 
 const (
@@ -48,21 +49,26 @@ type Sidecar struct {
 
 // Result is the secret-safe generate output. SafeYAML and Sidecars may contain
 // $REKSICHERUNG_* placeholders; Bindings describe how to resolve them.
+// Provider and SourceID echo the required I-CONFIGGEN fields.
 type Result struct {
+	Provider Provider
+	SourceID string
 	SafeYAML []byte
 	Bindings []Binding
 	Sidecars []Sidecar
 }
 
 // GenerateBytes validates I-CONFIGGEN YAML and renders safe provider output.
-// It does not contact the network and does not write files.
-func GenerateBytes(provider Provider, in []byte) (Result, error) {
-	return Generate(provider, bytes.NewReader(in))
+// Provider and source_id are read from the YAML. It does not contact the
+// network and does not write files.
+func GenerateBytes(in []byte) (Result, error) {
+	return Generate(bytes.NewReader(in))
 }
 
 // Generate validates I-CONFIGGEN YAML from r and renders safe provider output.
-// It does not contact the network and does not write files.
-func Generate(provider Provider, r io.Reader) (Result, error) {
+// Provider and source_id are read from the YAML. It does not contact the
+// network and does not write files.
+func Generate(r io.Reader) (Result, error) {
 	if r == nil {
 		return Result{}, fmt.Errorf("configgen: input reader is required")
 	}
@@ -74,16 +80,21 @@ func Generate(provider Provider, r io.Reader) (Result, error) {
 		return Result{}, err
 	}
 
-	switch Provider(strings.ToLower(strings.TrimSpace(string(provider)))) {
+	provider := Provider(strings.ToLower(strings.TrimSpace(string(decoded.Provider))))
+	base := Result{
+		Provider: provider,
+		SourceID: decoded.SourceID,
+	}
+
+	switch provider {
 	case ProviderGoBackup:
 		out, err := gobackup.Generate(decoded)
 		if err != nil {
 			return Result{}, err
 		}
-		return Result{
-			SafeYAML: append([]byte(nil), out.YAML...),
-			Bindings: mapBindings(out.Bindings),
-		}, nil
+		base.SafeYAML = append([]byte(nil), out.YAML...)
+		base.Bindings = mapBindings(out.Bindings)
+		return base, nil
 	case ProviderResticprofile:
 		out, err := resticprofile.Generate(decoded)
 		if err != nil {
@@ -99,13 +110,13 @@ func Generate(provider Provider, r io.Reader) (Result, error) {
 				Content: append([]byte(nil), sc.Content...),
 			}
 		}
-		return Result{
-			SafeYAML: append([]byte(nil), out.YAML...),
-			Bindings: mapBindings(out.Bindings),
-			Sidecars: sidecars,
-		}, nil
+		base.SafeYAML = append([]byte(nil), out.YAML...)
+		base.Bindings = mapBindings(out.Bindings)
+		base.Sidecars = sidecars
+		return base, nil
 	default:
-		return Result{}, fmt.Errorf("configgen: unsupported provider %q (want gobackup or resticprofile)", provider)
+		// Validate already rejects unknown providers; keep fail-closed.
+		return Result{}, fmt.Errorf("configgen: unsupported provider %q", decoded.Provider)
 	}
 }
 

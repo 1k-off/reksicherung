@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider resticprofile
+provider: resticprofile
+source_id: demo-app-b
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # Native SQL Server .bak file path inside each restic snapshot.
 # Catalog backupPath must match archive.includes[0] exactly.
 project:
@@ -23,3 +25,4 @@ archive:
 encryption:
   enabled: true
   password_ref: openbao://secret/reksicherung/sources/demo-app-b#RESTIC_PASSWORD
+

@@ -8,9 +8,19 @@ Skill: [`.agents/skills/reksicherung-configgen/SKILL.md`](../../.agents/skills/r
 Skip this folder if backups already exist — go to
 [`docs/getting-started.md`](../../docs/getting-started.md).
 
+Every example sets required root fields:
+
+```yaml
+provider: gobackup   # or resticprofile
+source_id: demo-app  # stable id → OpenBao sources/<id>, catalog, often Azure container
+```
+
+Comments are not the contract. `# source_id: …` / `# -provider …` headers are
+obsolete as machine input.
+
 ## Which example?
 
-| File | Provider (`-provider`) | Storage | What it backs up |
+| File | `provider` | Storage | What it backs up |
 | --- | --- | --- | --- |
 | [`gobackup-mssql-s3.yaml`](gobackup-mssql-s3.yaml) | `gobackup` | S3 / MinIO | SQL Server via GoBackup mssql plugin (`.bacpac`) |
 | [`gobackup-mysql-s3.yaml`](gobackup-mysql-s3.yaml) | `gobackup` | S3 / MinIO | MySQL via GoBackup mysql plugin (`port` defaults to 3306) |
@@ -29,7 +39,8 @@ Skip this folder if backups already exist — go to
 
 Import [`github.com/1k-off/reksicherung/configgen`](../../configgen/README.md)
 for in-process generate (safe without OpenBao; unsafe only if you pass a
-`Resolver`). The package does not write files — see the package README.
+`Resolver`). `Generate` / `GenerateBytes` take only the YAML — `provider` and
+`source_id` are inside the document. The package does not write files.
 
 ### CLI
 
@@ -40,13 +51,11 @@ From the repository root (after `go build` / installed `reksicherung` CLI):
 #   REKSICHERUNG_OPENBAO_ADDR + REKSICHERUNG_OPENBAO_TOKEN
 # Writes /tmp/gobackup.safe.yml + /tmp/gobackup.unsafe.yml (+ bindings)
 reksicherung configgen \
-  -provider gobackup \
   -in examples/configgen/gobackup-mssql-s3.yaml \
   -out /tmp/gobackup.yml \
   -bindings /tmp/bindings.json
 
 reksicherung configgen \
-  -provider resticprofile \
   -in examples/configgen/resticprofile-sqlbak-s3.yaml \
   -out /tmp/restic.yml \
   -bindings /tmp/bindings.json
@@ -76,7 +85,7 @@ dumps via hooks remain valid (`resticprofile-hooks-windows.yaml`).
 2. Ensure every `openbao://…#key` in the input exists in OpenBao.
 3. Register the same storage for restore-check:
    [`reksicherung-add-source`](../../.agents/skills/reksicherung-add-source/SKILL.md)
-   (catalog `source_id` + `secret/reksicherung/sources/<id>` with `STORAGE_TYPE`).
+   (catalog / OpenBao `source_id` must match I-CONFIGGEN `source_id`).
 
 For restic catalog entries, set `backupPath` to the same absolute `.bak` path
 used in `archive.includes` (see `resticprofile-sqlbak-s3.yaml`).

@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider resticprofile
+provider: resticprofile
+source_id: demo-win-sql
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # Windows sqlbak-style: operator dump via hooks, restic archives the artifact.
 # databases[] is supported for resticprofile MSSQL — see resticprofile-mssql-databases.yaml.
 #
@@ -34,3 +36,4 @@ hooks:
 encryption:
   enabled: true
   password_ref: openbao://secret/reksicherung/sources/demo-win-sql#RESTIC_PASSWORD
+

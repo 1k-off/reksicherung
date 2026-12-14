@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -15,11 +16,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// openbaoRefPattern finds embedded openbao://…#key refs in hook command strings.
+var openbaoRefPattern = regexp.MustCompile(`openbao://[^\s'",]+`)
+
 type Mode string
+
+// Provider is the target backup engine format for configgen output.
+type Provider string
 
 const (
 	ModeSimple   Mode = "simple"
 	ModeEnhanced Mode = "enhanced"
+
+	ProviderGoBackup      Provider = "gobackup"
+	ProviderResticprofile Provider = "resticprofile"
+
+	maxSourceIDLen = 63
 
 	// Large Windows restic hosts (onsite/msp) expand bak dumps into many
 	// PowerShell steps; 32 was too low for migrated util/configgen configs.
@@ -30,7 +42,11 @@ const (
 // Input is the supported backup-as-code input schema. Credential values are
 // represented only by secret references; plaintext credential fields are not
 // part of this schema and Decode rejects them.
+//
+// Provider and SourceID are required machine-readable fields (not comments).
 type Input struct {
+	Provider   Provider   `yaml:"provider"`
+	SourceID   string     `yaml:"source_id"`
 	Project    Project    `yaml:"project"`
 	Mode       Mode       `yaml:"mode,omitempty"`
 	Storage    Storage    `yaml:"storage"`
@@ -98,14 +114,14 @@ type Storage struct {
 	PasswordRef        string `yaml:"password_ref,omitempty"`
 
 	// Azure Blob fields (storage.type: azure).
-	Account            string `yaml:"account,omitempty"`
-	Container          string `yaml:"container,omitempty"`
-	EndpointSuffix     string `yaml:"endpoint_suffix,omitempty"`
-	AccountKeyRef      string `yaml:"account_key_ref,omitempty"`
-	AccountSASRef      string `yaml:"account_sas_ref,omitempty"`
-	TenantIDRef        string `yaml:"tenant_id_ref,omitempty"`
-	ClientIDRef        string `yaml:"client_id_ref,omitempty"`
-	ClientSecretRef    string `yaml:"client_secret_ref,omitempty"`
+	Account         string `yaml:"account,omitempty"`
+	Container       string `yaml:"container,omitempty"`
+	EndpointSuffix  string `yaml:"endpoint_suffix,omitempty"`
+	AccountKeyRef   string `yaml:"account_key_ref,omitempty"`
+	AccountSASRef   string `yaml:"account_sas_ref,omitempty"`
+	TenantIDRef     string `yaml:"tenant_id_ref,omitempty"`
+	ClientIDRef     string `yaml:"client_id_ref,omitempty"`
+	ClientSecretRef string `yaml:"client_secret_ref,omitempty"`
 }
 
 type Schedule struct {
@@ -191,6 +207,12 @@ func Decode(r io.Reader) (Input, error) {
 // Validate checks required fields, safe names and paths, and every supplied
 // secret reference. Defaults are applied only while generating output.
 func (in Input) Validate() error {
+	if err := validateProvider(in.Provider); err != nil {
+		return err
+	}
+	if err := validateSourceID(in.SourceID); err != nil {
+		return err
+	}
 	if !validProjectName(in.Project.Name) {
 		return errors.New("project.name is required and must be a safe name")
 	}
@@ -292,7 +314,114 @@ func (in Input) Validate() error {
 	if in.Web.Port < 0 || in.Web.Port > 65535 {
 		return errors.New("web.port must be between 1 and 65535 when set")
 	}
+	if err := validateSourceIDRefs(in); err != nil {
+		return err
+	}
 	return nil
+}
+
+func validateProvider(provider Provider) error {
+	switch Provider(strings.ToLower(strings.TrimSpace(string(provider)))) {
+	case ProviderGoBackup, ProviderResticprofile:
+		return nil
+	case "":
+		return errors.New("provider is required (gobackup or resticprofile)")
+	default:
+		return errors.New("provider must be gobackup or resticprofile")
+	}
+}
+
+// validSourceID reports whether id matches ^[a-z0-9]+(-[a-z0-9]+)*$ and
+// length 1..63 (Azure container-compatible flat label).
+func validSourceID(id string) bool {
+	if id == "" || len(id) > maxSourceIDLen {
+		return false
+	}
+	parts := strings.Split(id, "-")
+	for _, part := range parts {
+		if part == "" {
+			return false
+		}
+		for _, r := range part {
+			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+				continue
+			}
+			return false
+		}
+	}
+	return true
+}
+
+func validateSourceID(id string) error {
+	if !validSourceID(id) {
+		return errors.New("source_id is required and must match [a-z0-9]+(-[a-z0-9]+)* (max 63)")
+	}
+	return nil
+}
+
+// validateSourceIDRefs fail-closes when any openbao:// path contains a
+// sources/<id> segment that differs from input.source_id.
+func validateSourceIDRefs(in Input) error {
+	for _, ref := range collectSecretReferences(in) {
+		parsed, err := secrets.ParseReference(ref)
+		if err != nil {
+			continue
+		}
+		if id, ok := sourcesPathID(parsed.Path); ok && id != in.SourceID {
+			return fmt.Errorf("secret reference sources/%s does not match source_id %q", id, in.SourceID)
+		}
+	}
+	return nil
+}
+
+func sourcesPathID(path string) (string, bool) {
+	segments := strings.Split(path, "/")
+	for i := 0; i+1 < len(segments); i++ {
+		if segments[i] == "sources" && segments[i+1] != "" {
+			return segments[i+1], true
+		}
+	}
+	return "", false
+}
+
+func collectSecretReferences(in Input) []string {
+	var refs []string
+	add := func(value string) {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return
+		}
+		if strings.HasPrefix(value, "openbao://") {
+			refs = append(refs, value)
+		}
+	}
+	s := in.Storage
+	add(s.AccessKeyIDRef)
+	add(s.SecretAccessKeyRef)
+	add(s.UsernameRef)
+	add(s.PasswordRef)
+	add(s.AccountKeyRef)
+	add(s.AccountSASRef)
+	add(s.TenantIDRef)
+	add(s.ClientIDRef)
+	add(s.ClientSecretRef)
+	add(in.Schedules.HealthcheckURLRef)
+	for _, tier := range []*Schedule{in.Schedules.Daily, in.Schedules.Weekly, in.Schedules.Monthly} {
+		if tier != nil {
+			add(tier.HealthcheckURLRef)
+		}
+	}
+	for _, db := range in.Databases {
+		add(db.UsernameRef)
+		add(db.PasswordRef)
+	}
+	add(in.Encryption.PasswordRef)
+	for _, cmd := range append(append([]string(nil), in.Hooks.RunBefore...), in.Hooks.RunAfter...) {
+		for _, match := range openbaoRefPattern.FindAllString(cmd, -1) {
+			add(match)
+		}
+	}
+	return refs
 }
 
 func validateStorage(s Storage) error {

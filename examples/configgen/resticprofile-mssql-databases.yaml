@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider resticprofile
+provider: resticprofile
+source_id: demo-win-sql
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # Declarative MSSQL dumps: configgen synthesizes dump/cleanup hooks and
 # prepends artifacts to archive.includes. Operator hooks run after auto dumps.
 #
@@ -50,3 +52,4 @@ hooks:
 encryption:
   enabled: true
   password_ref: openbao://secret/reksicherung/encryption/demo#RESTIC_PASSWORD
+

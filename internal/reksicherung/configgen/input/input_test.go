@@ -241,6 +241,50 @@ func TestValidateDatabaseFormatAndCompress(t *testing.T) {
 	})
 }
 
+func TestValidateRequiresProviderAndSourceID(t *testing.T) {
+	t.Run("missing provider", func(t *testing.T) {
+		in := simpleInput()
+		in.Provider = ""
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("bad provider", func(t *testing.T) {
+		in := simpleInput()
+		in.Provider = "restic"
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	for _, bad := range []string{"", "AOS", "aos_prod", "aos/prod", "-aos", "aos-", "aos--x", strings.Repeat("a", 64)} {
+		t.Run("bad source_id/"+bad, func(t *testing.T) {
+			in := simpleInput()
+			in.SourceID = bad
+			if err := in.Validate(); err == nil {
+				t.Fatalf("accepted source_id %q", bad)
+			}
+		})
+	}
+	t.Run("sources path mismatch", func(t *testing.T) {
+		in := simpleInput()
+		in.SourceID = "aos"
+		in.Storage.AccessKeyIDRef = "openbao://secret/reksicherung/sources/other#S3_ACCESS_KEY_ID"
+		in.Storage.SecretAccessKeyRef = "openbao://secret/reksicherung/sources/other#S3_SECRET_ACCESS_KEY"
+		if err := in.Validate(); err == nil {
+			t.Fatal("expected sources/ mismatch error")
+		}
+	})
+	t.Run("sources path match", func(t *testing.T) {
+		in := simpleInput()
+		in.SourceID = "aos"
+		in.Storage.AccessKeyIDRef = "openbao://secret/reksicherung/sources/aos#S3_ACCESS_KEY_ID"
+		in.Storage.SecretAccessKeyRef = "openbao://secret/reksicherung/sources/aos#S3_SECRET_ACCESS_KEY"
+		if err := in.Validate(); err != nil {
+			t.Fatalf("Validate() = %v", err)
+		}
+	})
+}
+
 func TestValidateAcceptsWindowsArchivePathsAndHooks(t *testing.T) {
 	in := simpleInput()
 	in.Archive = &Archive{Includes: []string{`C:\backups\app.bacpac`, `C:/backups/other.bak`}}
@@ -252,7 +296,9 @@ func TestValidateAcceptsWindowsArchivePathsAndHooks(t *testing.T) {
 		t.Fatalf("Validate() error = %v", err)
 	}
 
-	decoded, err := Decode(strings.NewReader(`project: {name: win-app}
+	decoded, err := Decode(strings.NewReader(`provider: gobackup
+source_id: win-app
+project: {name: win-app}
 storage: {type: s3, bucket: backups}
 schedules: {cron: "0 5 * * *", healthcheck_url_ref: ` + healthRef + `}
 archive:
@@ -362,8 +408,10 @@ func TestBinderPlaceholderIsStableAndSorted(t *testing.T) {
 
 func simpleInput() Input {
 	return Input{
-		Project: Project{Name: "simple-project"},
-		Storage: Storage{Type: "s3", Bucket: "backups"},
+		Provider: ProviderGoBackup,
+		SourceID: "simple-project",
+		Project:  Project{Name: "simple-project"},
+		Storage:  Storage{Type: "s3", Bucket: "backups"},
 		Schedules: Schedules{
 			Cron:              "0 5 * * *",
 			HealthcheckURLRef: healthRef,

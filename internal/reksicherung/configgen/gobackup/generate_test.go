@@ -21,7 +21,9 @@ const (
 )
 
 func TestGenerateSimpleDefaultsS3AndMSSQLMapping(t *testing.T) {
-	in, err := input.Decode(strings.NewReader(`project:
+	in, err := input.Decode(strings.NewReader(`provider: gobackup
+source_id: simple-project
+project:
   name: my-app
 storage:
   type: minio
@@ -95,7 +97,9 @@ databases:
 }
 
 func TestGenerateEmitsBeforeAfterScripts(t *testing.T) {
-	in, err := input.Decode(strings.NewReader(`project: {name: hooked}
+	in, err := input.Decode(strings.NewReader(`provider: gobackup
+source_id: simple-project
+project: {name: hooked}
 storage: {type: s3, bucket: backups}
 schedules: {cron: "0 5 * * *", healthcheck_url_ref: ` + healthRef + `}
 archive: {includes: ["/var/lib/app"]}
@@ -127,7 +131,9 @@ func TestGenerateMySQLDefaultsPort(t *testing.T) {
 		{name: "explicit port", portLine: "    port: 3307\n", wantPort: 3307},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			in, err := input.Decode(strings.NewReader(`project:
+			in, err := input.Decode(strings.NewReader(`provider: gobackup
+source_id: simple-project
+project:
   name: demo-mysql
 storage:
   type: s3
@@ -193,7 +199,9 @@ func TestMSSQLCertificateTrustRequiresExplicitOptIn(t *testing.T) {
 		{name: "explicit trust opt in", trustField: "    trust_server_certificate: true\n", wantTrustFlag: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			inputYAML := `project:
+			inputYAML := `provider: gobackup
+source_id: simple-project
+project:
   name: mssql-project
 storage:
   type: s3
@@ -229,6 +237,8 @@ databases:
 
 func TestGenerateEnhancedArchiveEncryptionAndNotifiers(t *testing.T) {
 	in := input.Input{
+		Provider: input.ProviderGoBackup,
+		SourceID: "test-source",
 		Project: input.Project{Name: "service-name"},
 		Mode:    input.ModeEnhanced,
 		Storage: input.Storage{
@@ -282,6 +292,8 @@ func TestGenerateEnhancedArchiveEncryptionAndNotifiers(t *testing.T) {
 
 func TestGenerateSFTPAndCredentialBindings(t *testing.T) {
 	in := input.Input{
+		Provider: input.ProviderGoBackup,
+		SourceID: "test-source",
 		Project: input.Project{Name: "sftp-project"},
 		Storage: input.Storage{
 			Type:        "sftp",
@@ -314,6 +326,8 @@ func TestGenerateSFTPAndCredentialBindings(t *testing.T) {
 
 func TestGenerateAzureServicePrincipal(t *testing.T) {
 	in := input.Input{
+		Provider: input.ProviderGoBackup,
+		SourceID: "test-source",
 		Project: input.Project{Name: "azure-app"},
 		Storage: input.Storage{
 			Type:            "azure",
@@ -351,6 +365,8 @@ func TestGenerateAzureServicePrincipal(t *testing.T) {
 
 func TestGenerateAzureAccountSAS(t *testing.T) {
 	in := input.Input{
+		Provider: input.ProviderGoBackup,
+		SourceID: "test-source",
 		Project: input.Project{Name: "azure-app"},
 		Storage: input.Storage{
 			Type:          "azure",
@@ -383,6 +399,8 @@ func TestGenerateAzureAccountSAS(t *testing.T) {
 
 func TestGenerateRejectsAzureAccountKey(t *testing.T) {
 	in := input.Input{
+		Provider: input.ProviderGoBackup,
+		SourceID: "test-source",
 		Project: input.Project{Name: "azure-app"},
 		Storage: input.Storage{
 			Type:          "azure",
@@ -419,7 +437,9 @@ func TestGenerateIsDeterministicAndYAMLParses(t *testing.T) {
 
 func TestGenerateDoesNotLeakSentinelFromRejectedDecode(t *testing.T) {
 	const sentinel = "DO_NOT_LEAK_THIS_SECRET"
-	inputYAML := `project:
+	inputYAML := `provider: gobackup
+source_id: simple-project
+project:
   name: secure-project
 storage:
   type: s3
@@ -452,6 +472,8 @@ archive:
 
 func simpleInput() input.Input {
 	return input.Input{
+		Provider: input.ProviderGoBackup,
+		SourceID: "simple-project",
 		Project: input.Project{Name: "simple-project"},
 		Storage: input.Storage{Type: "s3", Bucket: "backups"},
 		Schedules: input.Schedules{
@@ -519,3 +541,4 @@ func assertBindings(t *testing.T, got []input.Binding, want map[string]string) {
 func boolPointer(value bool) *bool {
 	return &value
 }
+

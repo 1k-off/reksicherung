@@ -18,7 +18,9 @@ const (
 )
 
 func TestGenerateSimpleArchiveS3(t *testing.T) {
-	in, err := input.Decode(strings.NewReader(`project:
+	in, err := input.Decode(strings.NewReader(`provider: resticprofile
+source_id: service-name
+project:
   name: my-app
 storage:
   type: minio
@@ -316,7 +318,9 @@ func TestRepositoryURLWithoutEndpoint(t *testing.T) {
 
 func archiveInput() input.Input {
 	return input.Input{
-		Project: input.Project{Name: "service-name"},
+		Provider: input.ProviderResticprofile,
+		SourceID: "service-name",
+		Project:  input.Project{Name: "service-name"},
 		Storage: input.Storage{
 			Type:       "s3",
 			Bucket:     "backup-bucket",
@@ -375,3 +379,4 @@ func assertBindings(t *testing.T, got []input.Binding, want map[string]string) {
 		}
 	}
 }
+

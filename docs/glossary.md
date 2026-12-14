@@ -4,7 +4,7 @@ Short terms used in operator docs and skills. Full contracts: [`inputs.md`](inpu
 
 | Term | Meaning |
 | --- | --- |
-| **source_id** | Stable id of one backup source. Equals `BackupCatalog.backups[].id` and OpenBao path `secret/reksicherung/sources/<id>`. |
+| **source_id** | Stable id of one backup source. Required I-CONFIGGEN field; equals `BackupCatalog.backups[].id` and OpenBao path `secret/reksicherung/sources/<id>` (often Azure container name). Pattern `[a-z0-9]+(-[a-z0-9]+)*`, max 63. |
 | **Thin catalog (`I-CATALOG`)** | YAML listing sources (provider, database, selection, cleanup, validation). No storage endpoints or credentials. |
 | **Inventory (`I-INVENTORY`)** | Secret-free JSON emitted by `reksicherung catalog`. What orchestrators/agents consume for a run. |
 | **OpenBao** | Operator-managed secret store (KV v2). Holds defaults, per-source storage creds, and SQL restore connection. |

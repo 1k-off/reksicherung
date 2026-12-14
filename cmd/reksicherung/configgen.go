@@ -23,15 +23,14 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 	fs := flag.NewFlagSet("configgen", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	inPath := fs.String("in", "", "path to I-CONFIGGEN YAML")
-	provider := fs.String("provider", "", "gobackup or resticprofile")
 	outPath := fs.String("out", "", "base path; writes <name>.safe.yml and <name>.unsafe.yml")
 	bindingsPath := fs.String("bindings", "", "optional path to write bindings JSON (safe placeholders)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if strings.TrimSpace(*inPath) == "" || strings.TrimSpace(*provider) == "" || strings.TrimSpace(*outPath) == "" {
-		fmt.Fprintln(stderr, "usage: reksicherung configgen -provider gobackup|resticprofile -in <input.yaml> -out <base.yml> [-bindings <bindings.json>]")
-		return errors.New("configgen requires -provider, -in, and -out")
+	if strings.TrimSpace(*inPath) == "" || strings.TrimSpace(*outPath) == "" {
+		fmt.Fprintln(stderr, "usage: reksicherung configgen -in <input.yaml> -out <base.yml> [-bindings <bindings.json>]")
+		return errors.New("configgen requires -in and -out (provider and source_id come from YAML)")
 	}
 
 	file, err := os.Open(*inPath)
@@ -40,7 +39,7 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 	}
 	defer file.Close()
 
-	result, err := configgen.Generate(configgen.Provider(*provider), file)
+	result, err := configgen.Generate(file)
 	if err != nil {
 		return err
 	}
@@ -110,7 +109,8 @@ func runConfiggenContext(ctx context.Context, args []string, stdout, stderr io.W
 			return fmt.Errorf("write bindings: %w", err)
 		}
 	}
-	fmt.Fprintf(stdout, "wrote safe %s and unsafe %s (%d bindings", safePath, unsafePath, len(result.Bindings))
+	fmt.Fprintf(stdout, "wrote safe %s and unsafe %s (%s %s, %d bindings",
+		safePath, unsafePath, result.Provider, result.SourceID, len(result.Bindings))
 	if len(result.Sidecars) > 0 {
 		fmt.Fprintf(stdout, ", %d hook scripts", len(result.Sidecars))
 	}

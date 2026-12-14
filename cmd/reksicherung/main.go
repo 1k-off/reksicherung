@@ -59,7 +59,7 @@ Usage:
   reksicherung validate  -config <catalog.yaml>
   reksicherung validate  -config <catalog.yaml> -production
   reksicherung catalog   -config <catalog.yaml> [-source-ref <relative-path>] [-production]
-  reksicherung configgen -provider gobackup|resticprofile -in <input.yaml> -out <base.yml> [-bindings <bindings.json>]
+  reksicherung configgen -in <input.yaml> -out <base.yml> [-bindings <bindings.json>]
   reksicherung openbao   health|kv|approle …
   reksicherung hold      -registry <runs.db> -run-id <id> -database-type sqlserver|mysql -verdict pass|fail|inconclusive
   reksicherung cleanup   -registry <runs.db> -run-id <held-run>
@@ -69,7 +69,7 @@ Usage:
 Commands:
   validate   Validate a versioned backup catalog
   catalog    Write the secret-free backup inventory as JSON to stdout
-  configgen  Render GoBackup or resticprofile YAML (safe placeholders + unsafe OpenBao-resolved)
+  configgen  Render GoBackup/resticprofile YAML from I-CONFIGGEN (provider+source_id in YAML; safe + unsafe OpenBao)
   openbao    Provision/verify OpenBao KV and per-source AppRoles
   hold       Register a hold_for_review run with its database type (required for cleanup routing)
   cleanup    Drop a hold_for_review run-scoped database (services stay running)
@@ -82,3 +82,4 @@ configgen writes <base>.safe.yml (placeholders) and <base>.unsafe.yml (secrets
 resolved from OpenBao via REKSICHERUNG_OPENBAO_ADDR/TOKEN). Prefer safe + runtime
 AppRole on hosts; treat unsafe as local/operator-only (mode 0600, never commit).`)
 }
+

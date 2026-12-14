@@ -3,6 +3,13 @@
 Canonical backup-as-code YAML consumed by `configgen/gobackup` and
 `configgen/resticprofile`.
 
+Required root fields:
+
+- `provider` — `gobackup` | `resticprofile`
+- `source_id` — `^[a-z0-9]+(-[a-z0-9]+)*$`, max 63; stable backup identity
+  (OpenBao `sources/<source_id>`, catalog id, often Azure container). Validate
+  fail-closes if any `openbao://…/sources/<id>#…` ref uses a different `<id>`.
+
 Use `Decode` for strict YAML input, `Input.Validate` for shared checks, and
 `NewBinder` / `Binder.Placeholder` when rendering provider configs. Credential
 inputs must be `*_ref` values accepted by

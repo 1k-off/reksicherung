@@ -1,3 +1,5 @@
+provider: resticprofile
+source_id: demo-win-sql
 project:
   name: demo-win-sql
   service: app
