@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Bump `github.com/klauspost/compress` to `v1.20.2` (CVE-2026-116591 / GHSA-fpmh-frq8-7rj8).
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
