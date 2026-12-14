@@ -1,5 +1,5 @@
 # I-CONFIGGEN → reksicherung configgen -provider gobackup
-# Azure Blob via service principal (gobackup does not accept account key/SAS here).
+# Azure Blob via service principal (exactly one of SP or account_sas_ref; no account key).
 project:
   name: demo-app-a
   service: app-a

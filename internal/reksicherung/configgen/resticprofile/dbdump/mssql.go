@@ -27,6 +27,10 @@ func renderMSSQL(db input.Database, stagingDir string) (Plan, error) {
 	}
 }
 
+func ensureStagingDir(stagingDir string) string {
+	return fmt.Sprintf("New-Item -ItemType Directory -Force -Path %s | Out-Null", psQuote(stagingDir))
+}
+
 func renderBacpac(db input.Database, stagingDir string) (Plan, error) {
 	if strings.TrimSpace(db.UsernameRef) == "" || strings.TrimSpace(db.PasswordRef) == "" {
 		return Plan{}, fmt.Errorf("resticprofile: mssql bacpac requires username_ref and password_ref")
@@ -55,8 +59,12 @@ func renderBacpac(db input.Database, stagingDir string) (Plan, error) {
 	b.WriteString(verify)
 	b.WriteString(" /TargetFile:")
 	b.WriteString(artifact)
+	exitCheck := fmt.Sprintf("if ($LASTEXITCODE -ne 0) { throw %s+$LASTEXITCODE }",
+		psQuote("sqlpackage failed for "+db.Database+" with exit code "))
+	missing := fmt.Sprintf("if (-not (Test-Path -LiteralPath %s)) { throw %s }",
+		psQuote(artifact), psQuote("bacpac missing after export: "+artifact))
 	return Plan{
-		Before:   []string{b.String()},
+		Before:   []string{ensureStagingDir(stagingDir), b.String(), exitCheck, missing},
 		After:    []string{removeArtifact(artifact)},
 		Artifact: artifact,
 	}, nil
@@ -64,13 +72,14 @@ func renderBacpac(db input.Database, stagingDir string) (Plan, error) {
 
 func renderBak(db input.Database, stagingDir string) Plan {
 	bak := winJoin(stagingDir, db.Database+".bak")
+	mkdir := ensureStagingDir(stagingDir)
 	backup := fmt.Sprintf("Backup-SqlDatabase -ServerInstance %s -Database %s -BackupFile %s -Initialize -ErrorAction Stop",
 		psQuote(db.Host), psQuote(db.Database), psQuote(bak))
 	emptyBak := fmt.Sprintf("if ((Get-Item -LiteralPath %s -ErrorAction Stop).Length -eq 0) { throw %s }",
 		psQuote(bak), psQuote("SQL backup file is empty: "+bak))
 	if !db.Compress {
 		return Plan{
-			Before:   []string{backup, emptyBak},
+			Before:   []string{mkdir, backup, emptyBak},
 			After:    []string{removeArtifact(bak)},
 			Artifact: bak,
 		}
@@ -85,7 +94,7 @@ func renderBak(db input.Database, stagingDir string) Plan {
 		psQuote(zip), psQuote("ZIP archive is empty: "+zip))
 	removeBak := "Remove-Item -LiteralPath " + psQuote(bak)
 	return Plan{
-		Before:   []string{backup, emptyBak, removeExisting, zipCmd, exitCheck, emptyZip, removeBak},
+		Before:   []string{mkdir, backup, emptyBak, removeExisting, zipCmd, exitCheck, emptyZip, removeBak},
 		After:    []string{removeArtifact(zip)},
 		Artifact: zip,
 	}

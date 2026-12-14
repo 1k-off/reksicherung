@@ -17,7 +17,10 @@ Supported behavior:
 
 - Simple and enhanced daily/weekly/monthly schedules, retention defaults,
   healthchecks, model names, storage names, and object path prefixes.
-- S3, MinIO, and SFTP storage configuration.
+- S3, MinIO, SFTP, and Azure Blob storage. Azure auth is exactly one of
+  `account_sas_ref` → GoBackup `sas`, or service principal
+  `tenant_id_ref` / `client_id_ref` / `client_secret_ref`. Account key is
+  rejected (GoBackup does not support it).
 - MSSQL, PostgreSQL, and MySQL database sources, including certificate
   verification by default and the `ignore_schema_check` argument mapping.
   MSSQL `format` must be omitted or `bacpac`; `bak`, `compress`, and

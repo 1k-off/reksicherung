@@ -23,14 +23,26 @@ func TestRenderMSSQLBacpac(t *testing.T) {
 	if plan.Artifact != `C:\restic\temp\demo\AppA.bacpac` {
 		t.Fatalf("artifact = %q", plan.Artifact)
 	}
-	if len(plan.Before) != 1 || !strings.Contains(plan.Before[0], "sqlpackage.exe") {
+	if len(plan.Before) != 4 {
 		t.Fatalf("before = %#v", plan.Before)
 	}
-	if !strings.Contains(plan.Before[0], "/p:VerifyExtraction=false") {
-		t.Fatalf("missing VerifyExtraction=false: %s", plan.Before[0])
+	if !strings.Contains(plan.Before[0], `New-Item -ItemType Directory -Force -Path 'C:\restic\temp\demo'`) {
+		t.Fatalf("missing staging mkdir: %#v", plan.Before[0])
 	}
-	if !strings.Contains(plan.Before[0], db.PasswordRef) {
+	if !strings.Contains(plan.Before[1], "sqlpackage.exe") {
+		t.Fatalf("before sqlpackage = %#v", plan.Before[1])
+	}
+	if !strings.Contains(plan.Before[1], "/p:VerifyExtraction=false") {
+		t.Fatalf("missing VerifyExtraction=false: %s", plan.Before[1])
+	}
+	if !strings.Contains(plan.Before[1], db.PasswordRef) {
 		t.Fatal("password ref not embedded")
+	}
+	if !strings.Contains(plan.Before[2], "$LASTEXITCODE") {
+		t.Fatalf("missing sqlpackage exit check: %#v", plan.Before[2])
+	}
+	if !strings.Contains(plan.Before[3], "bacpac missing after export") {
+		t.Fatalf("missing artifact check: %#v", plan.Before[3])
 	}
 	if len(plan.After) != 1 || !strings.Contains(plan.After[0], plan.Artifact) {
 		t.Fatalf("after = %#v", plan.After)
@@ -90,17 +102,20 @@ func TestRenderMSSQLBak(t *testing.T) {
 	if plan.Artifact != `C:\restic\temp\demo\AppA.bak` {
 		t.Fatalf("artifact = %q", plan.Artifact)
 	}
-	if len(plan.Before) != 2 {
+	if len(plan.Before) != 3 {
 		t.Fatalf("before = %#v", plan.Before)
 	}
-	if !strings.Contains(plan.Before[0], "Backup-SqlDatabase") {
-		t.Fatalf("before[0] = %q", plan.Before[0])
+	if !strings.Contains(plan.Before[0], `New-Item -ItemType Directory -Force -Path 'C:\restic\temp\demo'`) {
+		t.Fatalf("missing staging mkdir: %#v", plan.Before[0])
 	}
-	if strings.Contains(plan.Before[0], db.PasswordRef) || strings.Contains(plan.Before[0], db.UsernameRef) {
+	if !strings.Contains(plan.Before[1], "Backup-SqlDatabase") {
+		t.Fatalf("before[1] = %q", plan.Before[1])
+	}
+	if strings.Contains(plan.Before[1], db.PasswordRef) || strings.Contains(plan.Before[1], db.UsernameRef) {
 		t.Fatal("bak commands must not interpolate SQL auth refs")
 	}
-	if !strings.Contains(plan.Before[1], "Length -eq 0") {
-		t.Fatalf("missing empty-file check: %q", plan.Before[1])
+	if !strings.Contains(plan.Before[2], "Length -eq 0") {
+		t.Fatalf("missing empty-file check: %q", plan.Before[2])
 	}
 	joined := strings.Join(plan.Before, "\n")
 	if strings.Contains(joined, "7z.exe") {
@@ -124,10 +139,11 @@ func TestRenderMSSQLBakCompressCommandShape(t *testing.T) {
 	}
 	bak := `C:\restic\temp\demo\AppA.bak`
 	zip := `C:\restic\temp\demo\AppA.bak.zip`
-	if len(plan.Before) != 7 {
+	if len(plan.Before) != 8 {
 		t.Fatalf("before len = %d: %#v", len(plan.Before), plan.Before)
 	}
 	needles := []string{
+		`New-Item -ItemType Directory -Force -Path 'C:\restic\temp\demo'`,
 		"Backup-SqlDatabase -ServerInstance 'WIN\\SQL2022' -Database 'AppA' -BackupFile '" + bak + "' -Initialize -ErrorAction Stop",
 		"Length -eq 0",
 		"Test-Path -LiteralPath '" + zip + "'",
@@ -157,8 +173,8 @@ func TestRenderMSSQLBacpacCommandShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `C:\bin\sqlpackage\sqlpackage.exe /Action:Export /SourceDatabaseName:AppA /SourceUser:openbao://secret/reksicherung/db#user /SourcePassword:openbao://secret/reksicherung/db#pass /SourceServerName:.\SQLEXPRESS /SourceTrustServerCertificate:True /OverwriteFiles:True /p:VerifyExtraction=false /TargetFile:C:\restic\temp\demo\AppA.bacpac`
-	if plan.Before[0] != want {
-		t.Fatalf("before = %q\nwant   = %q", plan.Before[0], want)
+	if plan.Before[1] != want {
+		t.Fatalf("before = %q\nwant   = %q", plan.Before[1], want)
 	}
 	if plan.After[0] != `Remove-Item -LiteralPath 'C:\restic\temp\demo\AppA.bacpac' -Force -ErrorAction SilentlyContinue` {
 		t.Fatalf("after = %q", plan.After[0])
@@ -178,7 +194,7 @@ func TestRenderMSSQLBacpacDefaults(t *testing.T) {
 	if plan.Artifact != `C:\restic\temp\demo\AppA.bacpac` {
 		t.Fatalf("artifact = %q", plan.Artifact)
 	}
-	cmd := plan.Before[0]
+	cmd := plan.Before[1]
 	if !strings.Contains(cmd, "/p:VerifyExtraction=true") {
 		t.Fatalf("default VerifyExtraction missing: %s", cmd)
 	}
@@ -251,11 +267,11 @@ func TestRenderMSSQLEscapesPowerShellQuotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(plan.Before[0], `'WIN''SQL'`) {
-		t.Fatalf("host not escaped: %s", plan.Before[0])
+	if !strings.Contains(plan.Before[1], `'WIN''SQL'`) {
+		t.Fatalf("host not escaped: %s", plan.Before[1])
 	}
-	if !strings.Contains(plan.Before[0], `'App''A'`) {
-		t.Fatalf("database not escaped: %s", plan.Before[0])
+	if !strings.Contains(plan.Before[1], `'App''A'`) {
+		t.Fatalf("database not escaped: %s", plan.Before[1])
 	}
 }
 

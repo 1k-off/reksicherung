@@ -14,7 +14,8 @@ Skip this folder if backups already exist — go to
 | --- | --- | --- | --- |
 | [`gobackup-mssql-s3.yaml`](gobackup-mssql-s3.yaml) | `gobackup` | S3 / MinIO | SQL Server via GoBackup mssql plugin (`.bacpac`) |
 | [`gobackup-mysql-s3.yaml`](gobackup-mysql-s3.yaml) | `gobackup` | S3 / MinIO | MySQL via GoBackup mysql plugin (`port` defaults to 3306) |
-| [`gobackup-mssql-azure-sp.yaml`](gobackup-mssql-azure-sp.yaml) | `gobackup` | Azure | Same, Azure **service principal** only |
+| [`gobackup-mssql-azure-sp.yaml`](gobackup-mssql-azure-sp.yaml) | `gobackup` | Azure | Same, Azure **service principal** |
+| [`gobackup-mssql-azure-sas.yaml`](gobackup-mssql-azure-sas.yaml) | `gobackup` | Azure | Same, Azure **SAS** (`account_sas_ref` → `sas`) |
 | [`gobackup-archive-sftp.yaml`](gobackup-archive-sftp.yaml) | `gobackup` | SFTP | File archive (gobackup-only storage) |
 | [`gobackup-enhanced-s3.yaml`](gobackup-enhanced-s3.yaml) | `gobackup` | S3 | MSSQL + daily/weekly/monthly schedules |
 | [`resticprofile-sqlbak-s3.yaml`](resticprofile-sqlbak-s3.yaml) | `resticprofile` | S3 / MinIO | Native `.bak` path in restic snapshots |
@@ -80,7 +81,7 @@ used in `archive.includes` (see `resticprofile-sqlbak-s3.yaml`).
 | Hooks (`run_before` / `run_after`) | `before_script` / `after_script` | `backup.run-before` / `run-after` |
 | Archive paths | POSIX or Windows drive-letter | POSIX or Windows drive-letter |
 | SFTP | yes | no |
-| Azure auth | service principal refs | exactly one of `account_key_ref` / `account_sas_ref` |
+| Azure auth | exactly one of `account_sas_ref` / SP refs (no account key) | exactly one of `account_key_ref` / `account_sas_ref` |
 | Encryption | optional openssl | **required** `encryption.password_ref` → `RESTIC_PASSWORD` |
 
 ## Schema fixtures

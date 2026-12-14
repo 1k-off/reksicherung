@@ -60,3 +60,32 @@ func TestValidateForProviderRejectsMissingCredentials(t *testing.T) {
 		t.Fatalf("ValidateForProvider() err = %v", err)
 	}
 }
+
+func TestValidateForProviderAcceptsAzureSAS(t *testing.T) {
+	in := input.Input{
+		Storage: input.Storage{
+			Type:          "azure",
+			Account:       "mystorageacct",
+			Container:     "backups",
+			AccountSASRef: "openbao://secret/reksicherung/azure#sas",
+		},
+	}
+	if err := ValidateForProvider(in); err != nil {
+		t.Fatalf("ValidateForProvider() = %v", err)
+	}
+}
+
+func TestValidateForProviderRejectsAzureAccountKey(t *testing.T) {
+	in := input.Input{
+		Storage: input.Storage{
+			Type:          "azure",
+			Account:       "mystorageacct",
+			Container:     "backups",
+			AccountKeyRef: "openbao://secret/reksicherung/azure#key",
+		},
+	}
+	err := ValidateForProvider(in)
+	if err == nil || !strings.Contains(err.Error(), "account_key_ref is not supported") {
+		t.Fatalf("ValidateForProvider() err = %v", err)
+	}
+}

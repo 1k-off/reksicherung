@@ -338,6 +338,47 @@ func TestGenerateAzureServicePrincipal(t *testing.T) {
 	assertEqual(t, storage, "tenant_id", "$REKSICHERUNG_STORAGE_TENANT_ID")
 	assertEqual(t, storage, "client_id", "$REKSICHERUNG_STORAGE_CLIENT_ID")
 	assertEqual(t, storage, "client_secret", "$REKSICHERUNG_STORAGE_CLIENT_SECRET")
+	if _, ok := storage["sas"]; ok {
+		t.Fatal("unexpected sas with service principal auth")
+	}
+	assertBindings(t, result.Bindings, map[string]string{
+		"REKSICHERUNG_SCHEDULES_HEALTHCHECK_URL": healthRef,
+		"REKSICHERUNG_STORAGE_TENANT_ID":         "openbao://secret/reksicherung/azure#tenant",
+		"REKSICHERUNG_STORAGE_CLIENT_ID":         "openbao://secret/reksicherung/azure#client",
+		"REKSICHERUNG_STORAGE_CLIENT_SECRET":     "openbao://secret/reksicherung/azure#secret",
+	})
+}
+
+func TestGenerateAzureAccountSAS(t *testing.T) {
+	in := input.Input{
+		Project: input.Project{Name: "azure-app"},
+		Storage: input.Storage{
+			Type:          "azure",
+			Account:       "mystorageacct",
+			Container:     "backups",
+			PathPrefix:    "azure-app",
+			AccountSASRef: "openbao://secret/reksicherung/azure#sas",
+		},
+		Schedules: input.Schedules{Cron: "0 5 * * *", HealthcheckURLRef: healthRef},
+		Archive:   &input.Archive{Includes: []string{"/var/lib/app"}},
+	}
+	result, err := Generate(in)
+	if err != nil {
+		t.Fatalf("Generate() error = %v", err)
+	}
+	storage := mapAt(t, mapAt(t, mapAt(t, mapAt(t, decodeOutput(t, result.YAML), "models"), "azure_app_default"), "storages"), "primary")
+	assertEqual(t, storage, "type", "azure")
+	assertEqual(t, storage, "account", "mystorageacct")
+	assertEqual(t, storage, "container", "backups")
+	assertEqual(t, storage, "path", "azure-app")
+	assertEqual(t, storage, "sas", "$REKSICHERUNG_STORAGE_ACCOUNT_SAS")
+	if _, ok := storage["tenant_id"]; ok {
+		t.Fatal("unexpected tenant_id with SAS auth")
+	}
+	assertBindings(t, result.Bindings, map[string]string{
+		"REKSICHERUNG_SCHEDULES_HEALTHCHECK_URL": healthRef,
+		"REKSICHERUNG_STORAGE_ACCOUNT_SAS":       "openbao://secret/reksicherung/azure#sas",
+	})
 }
 
 func TestGenerateRejectsAzureAccountKey(t *testing.T) {
