@@ -25,6 +25,14 @@ Skip this folder if backups already exist — go to
 
 ## Render
 
+### Library (Go)
+
+Import [`github.com/1k-off/reksicherung/configgen`](../../configgen/README.md)
+for in-process generate (safe without OpenBao; unsafe only if you pass a
+`Resolver`). The package does not write files — see the package README.
+
+### CLI
+
 From the repository root (after `go build` / installed `reksicherung` CLI):
 
 ```bash

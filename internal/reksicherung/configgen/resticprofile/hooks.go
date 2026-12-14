@@ -143,6 +143,12 @@ func looksLikeWindowsPath(value string) bool {
 	return normalized[1] == ':' && normalized[2] == '/'
 }
 
+// ValidSidecarName reports whether name is a safe basename for writing beside
+// the config YAML (no directories, no "..", limited charset).
+func ValidSidecarName(name string) error {
+	return validSidecarName(name)
+}
+
 func validSidecarName(name string) error {
 	if name == "" || name != strings.TrimSpace(name) || strings.ContainsAny(name, `/\`) || strings.Contains(name, "..") {
 		return fmt.Errorf("resticprofile: invalid sidecar name %q", name)
