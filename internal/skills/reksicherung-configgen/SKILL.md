@@ -25,7 +25,7 @@ install agents on servers, resolve OpenBao secrets, or start containers.
 
 | Target host backup tool | `-provider` | Azure auth in input |
 | --- | --- | --- |
-| GoBackup | `gobackup` | service principal refs only |
+| GoBackup | `gobackup` | exactly one of `account_sas_ref` or service principal refs (no account key) |
 | restic + resticprofile | `resticprofile` | exactly one of `account_key_ref` or `account_sas_ref` |
 
 S3/MinIO work for both. SFTP: gobackup only (resticprofile rejects).
@@ -34,8 +34,8 @@ S3/MinIO work for both. SFTP: gobackup only (resticprofile rejects).
 
 1. Draft YAML against `I-CONFIGGEN` (`additionalProperties: false`).
    - Credentials only as `*_ref` (`openbao://…#key`).
-   - For Azure restic isolation without N app registrations: prefer
-     `account_sas_ref` + per-container SAS in OpenBao.
+   - For Azure isolation without N app registrations: prefer
+     `account_sas_ref` + per-container SAS in OpenBao (gobackup and resticprofile).
 2. Validate + render:
 
 ```bash
@@ -75,7 +75,7 @@ reksicherung configgen \
 ## Fail closed
 
 - Plaintext credential fields in input → Decode must reject.
-- Wrong Azure auth for provider (e.g. SAS for gobackup generate) → stop.
+- Wrong Azure auth for provider (e.g. account key for gobackup, or SP for resticprofile) → stop.
 - Do not invent OpenBao paths; refs must match real KV keys.
 - Do not put resolved secrets (`*.unsafe.yml`) into git or skill transcripts.
 

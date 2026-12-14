@@ -187,9 +187,14 @@ func buildStorage(storage input.Storage, bindings *input.Binder, pathSuffix stri
 	case "azure":
 		result["account"] = storage.Account
 		result["container"] = storage.Container
-		result["tenant_id"] = bindings.Placeholder("storage_tenant_id", storage.TenantIDRef)
-		result["client_id"] = bindings.Placeholder("storage_client_id", storage.ClientIDRef)
-		result["client_secret"] = bindings.Placeholder("storage_client_secret", storage.ClientSecretRef)
+		if storage.AccountSASRef != "" {
+			// GoBackup storage/azure.go accepts `sas` (preferred) or `account_sas`.
+			result["sas"] = bindings.Placeholder("storage_account_sas", storage.AccountSASRef)
+		} else {
+			result["tenant_id"] = bindings.Placeholder("storage_tenant_id", storage.TenantIDRef)
+			result["client_id"] = bindings.Placeholder("storage_client_id", storage.ClientIDRef)
+			result["client_secret"] = bindings.Placeholder("storage_client_secret", storage.ClientSecretRef)
+		}
 	case "sftp":
 		result["host"] = storage.Host
 		if storage.Port > 0 {

@@ -1,0 +1,24 @@
+# I-CONFIGGEN → reksicherung configgen -provider gobackup
+# Azure Blob via SAS (maps to GoBackup storage `sas`; prefer over N app registrations).
+# For service principal auth, use configgen.gobackup-azure-sp.yaml instead (exactly one mode).
+project:
+  name: demo-app-a
+  service: app-a
+storage:
+  type: azure
+  account: demostorage0001
+  container: demoa
+  path_prefix: production
+  account_sas_ref: openbao://secret/reksicherung/sources/demo-app-a#AZURE_ACCOUNT_SAS
+schedules:
+  cron: "30 4 * * *"
+  keep: 14
+  healthcheck_url_ref: openbao://secret/reksicherung/healthchecks#demo-app-a
+databases:
+  - name: main
+    type: mssql
+    host: sql.demo-a.example.test
+    port: 1433
+    database: AppA
+    username_ref: openbao://secret/reksicherung/backup-db/demo-a#username
+    password_ref: openbao://secret/reksicherung/backup-db/demo-a#password

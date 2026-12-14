@@ -35,11 +35,21 @@ func ValidateForProvider(in input.Input) error {
 		}
 	}
 	if strings.EqualFold(in.Storage.Type, "azure") {
-		if in.Storage.AccountKeyRef != "" || in.Storage.AccountSASRef != "" {
-			return errors.New("gobackup: azure account_key_ref/account_sas_ref are not supported; use tenant/client/secret refs")
+		if in.Storage.AccountKeyRef != "" {
+			return errors.New("gobackup: azure account_key_ref is not supported; use account_sas_ref or tenant/client/secret refs")
 		}
-		if in.Storage.TenantIDRef == "" || in.Storage.ClientIDRef == "" || in.Storage.ClientSecretRef == "" {
-			return errors.New("gobackup: azure requires tenant_id_ref, client_id_ref, and client_secret_ref")
+		hasSAS := in.Storage.AccountSASRef != ""
+		completeSP := in.Storage.TenantIDRef != "" && in.Storage.ClientIDRef != "" && in.Storage.ClientSecretRef != ""
+		hasSP := in.Storage.TenantIDRef != "" || in.Storage.ClientIDRef != "" || in.Storage.ClientSecretRef != ""
+		switch {
+		case hasSAS && hasSP:
+			return errors.New("gobackup: azure requires exactly one of account_sas_ref or tenant/client/secret refs")
+		case hasSAS:
+		case completeSP:
+		case hasSP:
+			return errors.New("gobackup: azure service principal refs are incomplete")
+		default:
+			return errors.New("gobackup: azure requires account_sas_ref or tenant_id_ref, client_id_ref, and client_secret_ref")
 		}
 	}
 	return nil
