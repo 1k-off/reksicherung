@@ -14,9 +14,15 @@ func TestGenerateGoBackupSafeNoNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read example: %v", err)
 	}
-	result, err := configgen.GenerateBytes(configgen.ProviderGoBackup, data)
+	result, err := configgen.GenerateBytes(data)
 	if err != nil {
 		t.Fatalf("GenerateBytes() error = %v", err)
+	}
+	if result.Provider != configgen.ProviderGoBackup {
+		t.Fatalf("Provider = %q", result.Provider)
+	}
+	if result.SourceID != "demo-mysql" {
+		t.Fatalf("SourceID = %q", result.SourceID)
 	}
 	if len(result.SafeYAML) == 0 {
 		t.Fatal("SafeYAML empty")
@@ -42,9 +48,15 @@ func TestGenerateResticprofileSafeNoNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read example: %v", err)
 	}
-	result, err := configgen.GenerateBytes(configgen.ProviderResticprofile, data)
+	result, err := configgen.GenerateBytes(data)
 	if err != nil {
 		t.Fatalf("GenerateBytes() error = %v", err)
+	}
+	if result.Provider != configgen.ProviderResticprofile {
+		t.Fatalf("Provider = %q", result.Provider)
+	}
+	if result.SourceID == "" {
+		t.Fatal("SourceID empty")
 	}
 	if !strings.Contains(string(result.SafeYAML), "version:") {
 		t.Fatalf("unexpected safe YAML:\n%s", result.SafeYAML)
@@ -54,8 +66,14 @@ func TestGenerateResticprofileSafeNoNetwork(t *testing.T) {
 	}
 }
 
-func TestGenerateRejectsUnknownProvider(t *testing.T) {
-	_, err := configgen.GenerateBytes(configgen.Provider("nope"), []byte("project:\n  name: x\n"))
+func TestGenerateRejectsMissingProvider(t *testing.T) {
+	yaml := []byte(`source_id: demo-app
+project: {name: demo-app}
+storage: {type: s3, bucket: backups}
+schedules: {cron: "0 5 * * *", healthcheck_url_ref: openbao://secret/reksicherung/healthchecks#url}
+archive: {includes: [/var/lib/app]}
+`)
+	_, err := configgen.GenerateBytes(yaml)
 	if err == nil {
 		t.Fatal("expected error")
 	}

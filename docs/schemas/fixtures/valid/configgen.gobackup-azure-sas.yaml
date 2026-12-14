@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider gobackup
+provider: gobackup
+source_id: demo-app-a
+# I-CONFIGGEN → reksicherung configgen
 # Azure Blob via SAS (maps to GoBackup storage `sas`; prefer over N app registrations).
 # For service principal auth, use configgen.gobackup-azure-sp.yaml instead (exactly one mode).
 project:
@@ -22,3 +24,4 @@ databases:
     database: AppA
     username_ref: openbao://secret/reksicherung/backup-db/demo-a#username
     password_ref: openbao://secret/reksicherung/backup-db/demo-a#password
+

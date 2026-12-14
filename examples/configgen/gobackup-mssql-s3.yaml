@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider gobackup
+provider: gobackup
+source_id: demo-app-a
+# I-CONFIGGEN → reksicherung configgen (provider from YAML)
 # SQL Server bacpac via GoBackup mssql plugin → S3-compatible storage.
 project:
   name: demo-app-a
@@ -27,3 +29,4 @@ databases:
     # Lab-only; leave unset/false when the SQL cert is trusted.
     trust_server_certificate: true
     ignore_schema_check: true
+

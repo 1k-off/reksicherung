@@ -1,3 +1,5 @@
+provider: gobackup
+source_id: demo-mysql
 project:
   name: demo-mysql
   service: app
@@ -21,3 +23,4 @@ databases:
     database: AppDB
     username_ref: openbao://secret/reksicherung/backup-db/demo-mysql#username
     password_ref: openbao://secret/reksicherung/backup-db/demo-mysql#password
+

@@ -1,3 +1,5 @@
+provider: resticprofile
+source_id: demo-app
 project:
   name: demo-app
 mode: simple
@@ -17,3 +19,4 @@ archive:
 encryption:
   enabled: true
   password_ref: openbao://secret/reksicherung/encryption#password
+

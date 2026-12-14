@@ -2,11 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://reksicherung.1node.xyz/schemas/configgen-input.schema.json",
   "title": "Configgen backup-as-code input (I-CONFIGGEN)",
-  "description": "Shared YAML contract for configgen/gobackup and configgen/resticprofile. Credentials are *_ref secret references only. storage.type is an extensible discriminator.",
+  "description": "Shared YAML contract for configgen/gobackup and configgen/resticprofile. provider and source_id are required machine-readable fields (not comments). Credentials are *_ref secret references only. storage.type is an extensible discriminator.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["project", "storage", "schedules"],
+  "required": ["provider", "source_id", "project", "storage", "schedules"],
   "properties": {
+    "provider": {
+      "type": "string",
+      "enum": ["gobackup", "resticprofile"],
+      "description": "Target configgen output format. Required in YAML; not a CLI flag."
+    },
+    "source_id": {
+      "$ref": "#/$defs/source_id",
+      "description": "Stable backup identity. Usually equals OpenBao sources/<source_id>, catalog backups[].id, and Azure container name."
+    },
     "project": { "$ref": "#/$defs/project" },
     "mode": { "type": "string", "enum": ["simple", "enhanced"] },
     "storage": { "$ref": "#/$defs/storage" },
@@ -26,6 +35,13 @@
     { "required": ["archive"] }
   ],
   "$defs": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Flat lowercase label: digits, letters, single hyphens between segments. No underscore, slash, dot, or spaces. Aligns with Azure container naming."
+    },
     "project": {
       "type": "object",
       "additionalProperties": false,

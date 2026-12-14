@@ -1,4 +1,6 @@
-# I-CONFIGGEN → reksicherung configgen -provider resticprofile
+provider: resticprofile
+source_id: demo-files
+# I-CONFIGGEN → reksicherung configgen
 # Azure Blob with container SAS (prefer over N app registrations).
 # For account key auth, replace account_sas_ref with account_key_ref (exactly one).
 project:
@@ -21,3 +23,4 @@ archive:
 encryption:
   enabled: true
   password_ref: openbao://secret/reksicherung/sources/demo-files#RESTIC_PASSWORD
+

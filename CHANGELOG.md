@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
+### Added
+
+- I-CONFIGGEN required fields `provider` (`gobackup` \| `resticprofile`) and
+  `source_id` (flat `[a-z0-9]+(-[a-z0-9]+)*`, max 63). Schema, Validate,
+  examples, and fixtures updated. Validate fail-closes when
+  `openbao://…/sources/<id>#…` disagrees with `source_id`.
+- Public `configgen.Result` echoes `Provider` and `SourceID`.
+
+### Changed
+
+- **Breaking:** `configgen.Generate` / `GenerateBytes` no longer take a
+  `Provider` argument — format comes from YAML.
+- **Breaking:** CLI `reksicherung configgen` drops `-provider`
+  (`-in` / `-out` / optional `-bindings` only).
+
+### Migration
+
+1. Add `provider` and `source_id` to every I-CONFIGGEN YAML (remove reliance on
+   comment headers).
+2. Align `openbao://…/sources/<id>#…` refs with `source_id`.
+3. Callers: `GenerateBytes(data)` (no provider arg); bump module to `v0.8.0`.
+4. CLI scripts: drop `-provider …`.
+
 ## [0.7.0] - 2026-12-14
 
 ### Added
@@ -141,7 +166,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#2](https://github.com/1k-off/reksicherung/pull/2),
   [#4](https://github.com/1k-off/reksicherung/pull/4)).
 
-[Unreleased]: https://github.com/1k-off/reksicherung/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/1k-off/reksicherung/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/1k-off/reksicherung/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/1k-off/reksicherung/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/1k-off/reksicherung/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/1k-off/reksicherung/compare/v0.5.1...v0.6.0

@@ -87,7 +87,9 @@ func TestCLIConfiggenResticprofile(t *testing.T) {
 	inPath := filepath.Join(dir, "input.yaml")
 	outPath := filepath.Join(dir, "restic.yml")
 	bindingsPath := filepath.Join(dir, "bindings.json")
-	inputYAML := `project:
+	inputYAML := `provider: resticprofile
+source_id: demo-app
+project:
   name: demo-app
 storage:
   type: s3
@@ -130,7 +132,7 @@ encryption:
 
 	var stdout, stderr bytes.Buffer
 	err := run(context.Background(), []string{
-		"configgen", "-provider", "resticprofile",
+		"configgen",
 		"-in", inPath, "-out", outPath, "-bindings", bindingsPath,
 	}, &stdout, &stderr)
 	if err != nil {
@@ -179,3 +181,4 @@ func writeConfig(t *testing.T, contents string) string {
 	}
 	return path
 }
+
